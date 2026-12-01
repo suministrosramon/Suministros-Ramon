@@ -50,11 +50,36 @@ def autoprueba(salida: str, archivos: list) -> int:
             destino = Path(salida).parent / "prueba_extraccion"
             informe["extraccion"] = extraer_todo(Extractor(cfg, cat, detector), resultados, destino)["hechos"]
         informe["ok"] = all(not r.error for r in resultados)
+        informe["nube"] = _prueba_nube(analizador, archivos)
     except Exception:
         informe["excepcion"] = traceback.format_exc()
     with open(salida, "w", encoding="utf-8") as f:
         json.dump(informe, f, ensure_ascii=False, indent=2)
     return 0 if informe["ok"] else 1
+
+
+def _prueba_nube(analizador, archivos: list):
+    """Conecta una «cuenta» de prueba que apunta a la carpeta de muestras y la revisa con rclone."""
+    import subprocess
+    from pathlib import Path
+
+    from clasificador import fuentes, lectores, nube
+
+    exe = nube.ruta_rclone()
+    if not exe or not archivos:
+        return "rclone no encontrado"
+    carpeta = Path(archivos[0]).parent
+    entorno = dict(os.environ, RCLONE_CONFIG=str(nube.ruta_config()))
+    nube.ruta_config().parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run([exe, "config", "create", "PruebaCI", "alias", f"remote={carpeta}"], env=entorno,
+                   capture_output=True, check=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    try:
+        rs = fuentes.analizar_nube(analizador, "PruebaCI", "", lectores.TIPO_TODO)
+        return {"archivos": len(rs), "marcas": sorted({r.marca for r in rs if r.marca}),
+                "huellas": all(r.hash_nube for r in rs)}
+    finally:
+        nube.servicio().desconectar("PruebaCI")
+        nube.servicio().detener()
 
 
 def main() -> int:

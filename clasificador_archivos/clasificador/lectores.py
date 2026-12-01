@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import os
 import re
 import zipfile
 from datetime import datetime
@@ -47,43 +48,128 @@ EXT_VIDEO = {
     ".mp4", ".mov", ".avi", ".mkv", ".wmv", ".flv", ".webm", ".m4v", ".3gp", ".mpg",
     ".mpeg", ".mts", ".m2ts", ".ts", ".vob", ".ogv",
 }
+EXT_EXCEL = {".xls", ".xlsm", ".xlsb", ".csv", ".tsv", ".numbers"}
+EXT_WORD = {".doc", ".rtf", ".pages", ".wpd"}
+EXT_POWERPOINT = {".ppt", ".pps", ".ppsx", ".key"}
+EXT_TEXTO = {".txt", ".md", ".log", ".xml", ".json", ".html", ".htm", ".eml", ".msg", ".vcf"}
+EXT_COMPRIMIDO = {".zip", ".rar", ".7z", ".tar", ".gz", ".tgz", ".bz2", ".xz"}
+EXT_AUDIO = {".mp3", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".flac", ".wma", ".amr", ".aiff"}
+EXT_PROGRAMA = {".exe", ".msi", ".apk", ".bat", ".cmd", ".dmg", ".iso"}
+EXT_DISENO = {".dwg", ".dxf", ".ai", ".cdr", ".eps", ".skp", ".indd", ".xd", ".fig", ".step", ".stp", ".stl"}
+# Formatos de los que se puede leer el contenido (texto o imagen)
 EXT_SOPORTADAS = EXT_IMAGEN | EXT_PDF | EXT_OFFICE | EXT_VIDEO
+# Archivos que no se tocan nunca (sistema / temporales)
+_IGNORAR = {"desktop.ini", "thumbs.db", ".ds_store", "icon\r"}
+_EXT_IGNORAR = {".lnk", ".url", ".tmp", ".crdownload", ".part", ".partial", ".download", ".sys", ".dll"}
+
+TIPO_DOCUMENTOS = "documentos"   # imágenes, documentos y todo lo que no sea video
+TIPO_VIDEOS = "videos"
+TIPO_TODO = "todo"
 
 
-def tipo_de_archivo(ruta: Path) -> str:
-    ext = ruta.suffix.lower()
+def tipo_de_archivo(ruta) -> str:
+    ext = Path(ruta).suffix.lower()
     if ext in EXT_IMAGEN:
         return "Imagen"
     if ext in EXT_PDF:
         return "PDF"
-    if ext in EXT_OFFICE:
-        return "Documento"
+    if ext in (".docx", ".odt") or ext in EXT_WORD:
+        return "Word"
+    if ext in (".xlsx", ".ods") or ext in EXT_EXCEL:
+        return "Excel"
+    if ext in (".pptx", ".odp") or ext in EXT_POWERPOINT:
+        return "PowerPoint"
     if ext in EXT_VIDEO:
         return "Video"
+    if ext in EXT_TEXTO:
+        return "Texto"
+    if ext in EXT_COMPRIMIDO:
+        return "Comprimido"
+    if ext in EXT_AUDIO:
+        return "Audio"
+    if ext in EXT_PROGRAMA:
+        return "Programa"
+    if ext in EXT_DISENO:
+        return "Diseño o plano"
     return "Otro"
 
 
-def listar_archivos(origen, recursivo: bool = True, excluir: Path | None = None) -> list[Path]:
-    """Devuelve los archivos soportados en una carpeta (o la lista de archivos dada)."""
+def es_documento_office(ruta) -> bool:
+    return Path(ruta).suffix.lower() in EXT_OFFICE
+
+
+def incluir(ruta, tipo: str) -> bool:
+    """¿El archivo entra en el botón elegido (documentos o videos)?"""
+    ruta = Path(ruta)
+    nombre = ruta.name.lower()
+    if nombre in _IGNORAR or nombre.startswith(("~$", ".~lock")) or ruta.suffix.lower() in _EXT_IGNORAR:
+        return False
+    if nombre.startswith(".") and ruta.suffix == "":
+        return False
+    es_video = ruta.suffix.lower() in EXT_VIDEO
+    if tipo == TIPO_VIDEOS:
+        return es_video
+    if tipo == TIPO_DOCUMENTOS:
+        return not es_video
+    return True
+
+
+def listar_archivos(origen, recursivo: bool = True, excluir: Path | None = None,
+                    tipo: str = TIPO_TODO) -> list[Path]:
+    """Devuelve los archivos de una carpeta (o de la lista dada) que entran en el `tipo` elegido."""
     if isinstance(origen, (list, tuple)):
-        return [Path(p) for p in origen if Path(p).suffix.lower() in EXT_SOPORTADAS]
+        return [Path(p) for p in origen if Path(p).is_file() and incluir(p, tipo)]
     origen = Path(origen)
     if origen.is_file():
-        return [origen] if origen.suffix.lower() in EXT_SOPORTADAS else []
-    iterador = origen.rglob("*") if recursivo else origen.glob("*")
+        return [origen] if incluir(origen, tipo) else []
     excluir = excluir.resolve() if excluir else None
     archivos = []
-    for p in iterador:
-        if not p.is_file() or p.suffix.lower() not in EXT_SOPORTADAS or p.name.startswith("~$"):
-            continue
-        if excluir is not None:
-            try:
-                p.resolve().relative_to(excluir)
-                continue  # no volver a analizar la carpeta de destino
-            except ValueError:
-                pass
-        archivos.append(p)
+    for raiz, carpetas, nombres in os.walk(origen):
+        raiz_p = Path(raiz)
+        # No entrar en la carpeta de destino, ni en carpetas ocultas o de sistema
+        carpetas[:] = [c for c in carpetas if not c.startswith((".", "$")) and c.lower() not in
+                       ("node_modules", "__pycache__", "appdata", "system volume information")
+                       and not (excluir and _dentro((raiz_p / c), excluir))]
+        for n in nombres:
+            p = raiz_p / n
+            if incluir(p, tipo):
+                archivos.append(p)
+        if not recursivo:
+            break
     return sorted(archivos)
+
+
+def _dentro(ruta: Path, carpeta: Path) -> bool:
+    try:
+        ruta.resolve().relative_to(carpeta)
+        return True
+    except (ValueError, OSError):
+        return False
+
+
+# --------------------------------------------------------------------------- texto de documentos
+def leer_texto_simple(ruta: Path, limite: int = 200_000) -> str:
+    """Texto de .txt, .csv, .rtf, .html, .doc/.xls antiguos (lo legible), etc."""
+    ruta = Path(ruta)
+    ext = ruta.suffix.lower()
+    datos = ruta.read_bytes()[:limite]
+    if ext in (".doc", ".xls", ".ppt", ".msg", ".xlsb"):
+        # Formatos binarios antiguos: rescatar las cadenas de texto legibles (ASCII y UTF-16)
+        partes = re.findall(rb"[\x20-\x7e\xc0-\xff]{4,}", datos)
+        partes += [m.decode("utf-16-le", "ignore").encode("utf-8")
+                   for m in re.findall(rb"(?:[\x20-\x7e\xc0-\xff]\x00){4,}", datos)]
+        return "\n".join(p.decode("latin-1", "ignore") for p in partes)
+    for codificacion in ("utf-8", "cp1252", "latin-1"):
+        try:
+            texto = datos.decode(codificacion)
+            break
+        except UnicodeDecodeError:
+            continue
+    if ext == ".rtf":
+        texto = re.sub(r"\\[a-z]+-?\d* ?|[{}]", " ", texto)
+    elif ext in (".html", ".htm", ".xml"):
+        texto = re.sub(r"<[^>]+>", " ", texto)
+    return texto
 
 
 # --------------------------------------------------------------------------- imágenes

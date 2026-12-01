@@ -44,6 +44,14 @@ VALORES_POR_DEFECTO = {
     "tamano_min_imagen": 80,          # px; imágenes más pequeñas se ignoran (íconos)
     # Nombres
     "plantilla_nombre": "{marca}_{modelo}_{producto}_{tipo_documento}",
+    # Archivos en línea
+    "max_mb_nube": 300,               # archivos más grandes se clasifican solo por su nombre
+    "carpeta_destino_nube": "Archivos clasificados",
+    "ultima_cuenta": "",
+    "correo_proveedor": "Correo de la empresa (otro servidor)",
+    "correo_servidor": "",
+    "correo_usuario": "",
+    "correo_dias": 30,
     # Inteligencia artificial (Claude) opcional
     "usar_ia": False,
     "api_key": "",                    # vacío = usar variable de entorno ANTHROPIC_API_KEY

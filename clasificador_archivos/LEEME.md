@@ -5,41 +5,74 @@ videos; lee el texto que traen dentro, detecta **marca, modelo y tipo de product
 **clasifica** y los acomoda en carpetas. Tiene botones independientes para **renombrar** y para
 **extraer imágenes**.
 
-## Qué hace cada botón
+## Cómo se usa (3 pasos)
+
+**1. ¿Dónde están los archivos?** Elija una pestaña:
+
+* **💻 Archivos de esta computadora:** use los botones rápidos *Escritorio, Documentos, Descargas,
+  Imágenes, Videos* (o *Toda mi carpeta de usuario*), o elija cualquier carpeta o archivos sueltos.
+* **☁ Archivos en línea:** presione **Conectar cuenta** y elija **Google Drive, OneDrive, Dropbox,
+  Box, pCloud** u otro servicio. Se abre su navegador en la página oficial para iniciar sesión
+  (el programa nunca ve su contraseña). Los archivos se acomodan **dentro de su misma nube**.
+  También puede elegir **Correo electrónico** para revisar los **archivos adjuntos** de sus correos
+  (no se modifica ni se marca ningún correo; los adjuntos se guardan acomodados en su computadora).
+
+**2. ¿Qué quiere revisar?** Presione uno de los dos botones grandes:
+
+* **🖼 Imágenes y documentos:** fotos, PDF, Word, Excel, PowerPoint, textos, comprimidos, audios… todo menos videos.
+* **🎬 Videos:** solo videos.
+
+El programa revisa cada archivo (lee el texto, detecta marca, modelo, producto, tipo de documento y si
+es de **Trabajo**, **Personal** o **Adulto**) y lo muestra en la tabla. **Todavía no cambia nada.**
+Puede corregir los datos con doble clic.
+
+**3. ¿Qué hacer con ellos?**
 
 | Botón | Qué hace |
 |---|---|
-| **1. Analizar** | Revisa cada archivo: lee el texto (OCR), detecta marca, modelo, producto, tipo de documento, tipo de imagen y si es de **Trabajo**, **Personal** o **Adulto**. No modifica nada. |
-| **2. Clasificar en carpetas** | Copia (o mueve) los archivos a la carpeta principal de destino, ordenados por marca, por tipo de producto o por tipo de imagen o documento. Si quiere, les aplica el nuevo nombre. |
-| **Renombrar archivos** | Opción independiente: solo cambia el nombre de los archivos **en su misma carpeta**, por ejemplo `documento (1).pdf` → `3M_6200_Protección-respiratoria_Ficha-técnica.pdf`. |
-| **Extraer imágenes** | Saca las imágenes de los PDF y documentos, toma cuadros de cada escena de los videos y convierte las imágenes a formatos comunes. Cada imagen se nombra con la marca y el modelo que dice el texto de **su página o escena** y se guarda en `Imágenes extraídas/<Marca>/<Modelo>/`. |
-| **Deshacer último** | Revierte la última clasificación, renombrado o extracción. |
+| **📁 Clasificar y acomodar** | Copia (o mueve) los archivos a la carpeta principal, ordenados por marca, por tipo de producto o por tipo de documento, con su nuevo nombre. Los **repetidos** van a la carpeta **«Archivos repetidos»**. |
+| **✏ Renombrar archivos** | Solo cambia el nombre de los archivos **en su misma carpeta** (también en la nube), por ejemplo `documento (1).pdf` → `3M_6200_Protección-respiratoria_Ficha-técnica.pdf`. |
+| **🖼 Extraer imágenes** | Saca las imágenes de los PDF y documentos, toma un cuadro de cada escena de los videos y las nombra con la marca y el modelo del texto de **su página o escena**: `Imágenes extraídas/<Marca>/<Modelo>/`. |
+| **↩ Deshacer último** | Revierte la última clasificación, renombrado o extracción (en la computadora o en la nube). |
 | **Exportar reporte** | Guarda un CSV (se abre en Excel) con todo lo detectado. |
 
-Antes de clasificar o renombrar puede **revisar y corregir** los datos: doble clic en una fila
-(o clic derecho → *Marcar como…*). Si selecciona filas, los botones solo trabajan con esas; si no
-selecciona nada, trabajan con todas las que se ven en la tabla.
+Si selecciona filas, los botones solo trabajan con esas; si no selecciona nada, trabajan con todas las
+que se ven en la tabla.
+
+## Archivos repetidos
+
+* Se detectan por su **contenido**, no por el nombre: `factura.pdf` y `factura (1).pdf` son repetidos si
+  son iguales por dentro. Funciona con fotos, Word, Excel, PDF, videos y cualquier otro archivo.
+* Se conserva uno (el que tiene el nombre más limpio y la fecha más antigua) y los demás van a
+  **«Archivos repetidos»** con su nombre original, para que usted los revise y los borre.
+* Si un archivo ya estaba acomodado de una vez anterior, el nuevo también se manda a «Archivos repetidos».
+* La misma foto reenviada por WhatsApp o reducida no es idéntica por dentro; esas van a
+  **«Archivos repetidos/Fotos muy parecidas (revisar)»**.
+* Para cuidar que no se pierda nada, use **Mover** si quiere que los repetidos salgan de sus carpetas
+  originales; con **Copiar** los originales se quedan donde estaban.
+* En la tabla, *Mostrar → Repetidos* los enseña; clic derecho → *No es repetido* si se equivocó.
 
 ## Cómo queda acomodado
 
-Todo queda dentro de la **carpeta principal de destino** que usted elija:
+Todo queda dentro de la **carpeta principal** que usted elija (en su computadora o en su nube):
 
 ```
 Archivos clasificados/
 ├── Trabajo/
 │   ├── 3M/6200/Ficha técnica/3M_6200_Protección-respiratoria_Ficha-técnica.pdf
 │   ├── Ansell/Logotipo/Ansell.png
-│   └── Sin marca/Foto de producto/Cascos_Casco-de-Seguridad.jpg
+│   ├── Safe-Fit/SF1501/Cotización/Safe-Fit_SF1501_Cotización.docx
+│   └── Documentos/Factura/…    ← documentos de trabajo sin marca, por tipo (Factura, Excel, Word…)
 ├── Personal/
 │   ├── Fotos/2025-08/Personal_2025-08-15_IMG_2031.jpg
-│   └── Videos/2025-09/...
+│   ├── Videos/2025-09/…
+│   └── Word/ · Excel/ · PDF/ …
 ├── Contenido para adultos (revisar)/
 ├── Revisar manualmente/
-├── Sin clasificar/
-├── Duplicados/                 ← archivos idénticos a otro ya clasificado
-├── Imágenes extraídas/
-│   ├── Ansell/11-542/Ansell_11-542_Guantes_p1-1.jpeg
-│   └── Steelpro/SP-1020/Steelpro_SP-1020_Lentes-y-gafas_cuadro-00m04s.jpg
+├── Sin clasificar/<Fotos, Word, Excel, Audios, Comprimidos…>/
+├── Archivos repetidos/
+│   └── Fotos muy parecidas (revisar)/
+├── Imágenes extraídas/<Marca>/<Modelo>/…
 ├── reporte_clasificacion.csv
 └── _registro/                  ← historial para "Deshacer"
 ```
@@ -55,7 +88,8 @@ Modos de clasificación de *Trabajo*:
 1. Entre a <https://github.com/suministrosramon/Suministros-Ramon/releases> y descargue
    **`Instalar_ClasificadorArchivos_<versión>.exe`**.
 2. Ábralo y siga los pasos. No pide permisos de administrador y no hay que instalar nada más:
-   ya incluye el lector de texto (Tesseract OCR, español e inglés) y el detector de contenido.
+   ya incluye el lector de texto (Tesseract OCR, español e inglés), el detector de contenido y
+   rclone (para conectarse a Google Drive, OneDrive, Dropbox y otras nubes).
    * Si aparece **"Windows protegió su PC"**, presione **Más información → Ejecutar de todas formas**
      (el programa no tiene firma digital de pago).
 3. Ábralo desde el acceso directo **Clasificador de Archivos** del escritorio o del menú Inicio.
@@ -87,6 +121,8 @@ en *Releases*, cree una etiqueta como `clasificador-v1.0.1` y súbala.
 * **Imágenes:** JPG, PNG, GIF, BMP, TIFF, WEBP, HEIC/HEIF (iPhone), AVIF, ICO, PSD, TGA, JPEG 2000, SVG y otros.
 * **Documentos:** PDF (con texto o escaneados), XPS, EPUB, Word (`.docx`), PowerPoint (`.pptx`), Excel (`.xlsx`) y OpenDocument.
 * **Videos:** MP4, MOV, AVI, MKV, WMV, FLV, WEBM, M4V, 3GP, MPG, MTS y otros.
+* **Cualquier otro archivo** (Word y Excel antiguos `.doc`/`.xls`, CSV, TXT, ZIP, RAR, MP3, planos DWG…)
+  se acomoda por su tipo y su nombre, y también se revisa si está repetido.
 
 ## Cómo decide
 
@@ -135,3 +171,9 @@ python -m clasificador --deshacer "D:\Clasificados\_registro\clasificacion_20260
 * Por seguridad, la opción predeterminada es **copiar**; los originales no se tocan. Todo se puede deshacer.
 * Los logotipos muy estilizados pueden no leerse con OCR; corríjalos con doble clic o use el análisis con IA.
 * La clave de API se guarda en `config.json` (en `%APPDATA%\ClasificadorArchivos` si usa el instalador); no se sube al repositorio.
+* Archivos en línea: para revisar el contenido, el programa descarga temporalmente cada archivo (hasta
+  300 MB, configurable) y lo borra al terminar; los más grandes se clasifican solo por su nombre.
+  Los movimientos se hacen dentro de la nube, sin volver a subir nada.
+* Las sesiones de las cuentas en línea se guardan en `%APPDATA%\ClasificadorArchivos\rclone.conf`.
+  Use *Quitar cuenta* para desconectarlas. La contraseña del correo no se guarda.
+* Gmail, Yahoo e iCloud piden una «contraseña de aplicación» para el correo (botón *? Ayuda*).

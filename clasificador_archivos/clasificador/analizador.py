@@ -5,7 +5,7 @@ import hashlib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import contenido, ia_claude, lectores, ocr
+from . import contenido, duplicados, ia_claude, lectores, ocr
 from .catalogo import Catalogo
 from .config import clave_api
 from .extraccion import analizar_texto
@@ -40,6 +40,16 @@ class Resultado:
     huella: str = ""
     metodo: str = "Local"
     nuevo_nombre: str = ""
+    tamano: int = 0
+    origen: str = "computadora"     # computadora, nube, correo
+    cuenta: str = ""                # cuenta en línea (por ejemplo "GoogleDrive:")
+    ruta_nube: str = ""             # ruta del archivo dentro de la cuenta en línea
+    hash_nube: str = ""             # huella del contenido que da el servicio en línea
+    repetido_de: str = ""           # si es copia exacta de otro archivo
+    parecido_a: str = ""            # si es una foto casi igual a otra
+    huella_visual: str = ""         # para encontrar fotos casi iguales
+    no_repetido: bool = False       # el usuario indicó que no es repetido
+    proporcion: float = 0.0         # ancho / alto de la imagen
     error: str = ""
     notas: list = field(default_factory=list)
 
@@ -81,21 +91,32 @@ class Analizador:
         ocr.configurar(cfg.get("tesseract_cmd", ""), cfg.get("idiomas_ocr", "spa+eng"))
 
     # ------------------------------------------------------------------ público
-    def analizar(self, ruta) -> Resultado:
+    def analizar(self, ruta, solo_nombre: bool = False) -> Resultado:
+        """Analiza un archivo. Con `solo_nombre` (archivo en línea muy grande) no se lee el contenido."""
         ruta = Path(ruta)
         r = Resultado(ruta=str(ruta), nombre=ruta.name, extension=ruta.suffix.lower(),
                       tipo_archivo=lectores.tipo_de_archivo(ruta))
         try:
-            r.huella = huella_rapida(ruta)
+            if ruta.exists():
+                r.tamano = ruta.stat().st_size
+                r.huella = huella_rapida(ruta)
             imagenes_ia: list = []
-            if r.tipo_archivo == "Imagen":
+            if solo_nombre:
+                r.tipo_imagen = r.tipo_archivo
+                r.notas.append("Analizado solo por el nombre (archivo muy grande para descargar)")
+            elif r.tipo_archivo == "Imagen":
                 imagenes_ia = self._analizar_imagen(ruta, r)
             elif r.tipo_archivo == "PDF":
                 imagenes_ia = self._analizar_pdf(ruta, r)
-            elif r.tipo_archivo == "Documento":
-                imagenes_ia = self._analizar_office(ruta, r)
             elif r.tipo_archivo == "Video":
                 imagenes_ia = self._analizar_video(ruta, r)
+            elif lectores.es_documento_office(ruta):
+                imagenes_ia = self._analizar_office(ruta, r)
+            elif r.tipo_archivo in ("Word", "Excel", "PowerPoint", "Texto"):
+                r.texto = lectores.leer_texto_simple(ruta)
+                r.tipo_imagen = r.tipo_archivo
+            else:  # audio, comprimidos, programas, planos...: solo se usa el nombre del archivo
+                r.tipo_imagen = r.tipo_archivo
 
             info = analizar_texto(r.texto, r.nombre, self.cat)
             r.marca, r.modelo, r.producto = info.marca, info.modelo, info.producto
@@ -136,6 +157,8 @@ class Analizador:
             r.fecha = lectores.fecha_archivo(ruta, exif).strftime("%Y-%m-%d")
         if exif.get("camara"):
             r.camara = exif["camara"]
+        r.huella_visual = duplicados.huella_visual(img)
+        r.proporcion = round(img.width / max(1, img.height), 3)
         r.texto = ocr.leer_texto(img)
         r.rostros = contenido.contar_rostros(img)
         self._revisar_adulto(img, r)
@@ -174,7 +197,7 @@ class Analizador:
 
     def _analizar_office(self, ruta: Path, r: Resultado) -> list:
         r.texto = lectores.leer_office(ruta)
-        r.tipo_imagen = "Documento"
+        r.tipo_imagen = r.tipo_archivo
         img = lectores.primera_imagen_office(ruta)
         if img is not None:
             self._revisar_adulto(img, r)
@@ -218,7 +241,8 @@ class Analizador:
         trabajo += 1 if r.modelo else 0
         trabajo += min(puntos_trabajo, 3)
         if r.tipo_imagen in ("Documento escaneado", "Documento PDF", "Documento", "Logotipo",
-                             "Foto de producto", "Ficha técnica", "Gráfico con texto"):
+                             "Foto de producto", "Ficha técnica", "Gráfico con texto", "Excel",
+                             "PowerPoint", "Diseño o plano"):
             trabajo += 2
         personal = 0
         personal += 2 if r.camara else 0

@@ -2,7 +2,7 @@
 ; Lo compila automáticamente GitHub Actions (.github/workflows/clasificador-windows.yml).
 
 #ifndef MiVersion
-  #define MiVersion "1.0.0"
+  #define MiVersion "1.1.0"
 #endif
 
 [Setup]

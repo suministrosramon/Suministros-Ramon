@@ -27,6 +27,8 @@ def main(argv=None) -> int:
     p.add_argument("--solo-analizar", action="store_true", help="no mover/copiar nada, solo el reporte")
     p.add_argument("--ia", action="store_true", help="usar Claude para un análisis más profundo")
     p.add_argument("--sin-subcarpetas", action="store_true")
+    p.add_argument("--tipo", choices=["documentos", "videos", "todo"], default="todo",
+                   help="documentos = imágenes y documentos (todo menos video); videos = solo videos")
     p.add_argument("--deshacer", metavar="REGISTRO", help="deshacer usando un archivo de _registro")
     a = p.parse_args(argv)
 
@@ -44,7 +46,7 @@ def main(argv=None) -> int:
     detector = DetectorAdulto()
     analizador = Analizador(cfg, cat, detector)
     destino = Path(a.destino) if a.destino else Path(a.origen).resolve().parent / "Archivos clasificados"
-    archivos = listar_archivos(a.origen, not a.sin_subcarpetas, excluir=destino)
+    archivos = listar_archivos(a.origen, not a.sin_subcarpetas, excluir=destino, tipo=a.tipo)
     print(f"{len(archivos)} archivo(s) encontrados")
     resultados = []
     for i, ruta in enumerate(archivos, 1):
@@ -64,7 +66,8 @@ def main(argv=None) -> int:
         print(f"Renombrados: {res['hechos']}  Registro: {res['registro']}")
     else:
         res = organizador.clasificar(resultados, destino, a.modo, a.mover, not a.sin_renombrar)
-        print(f"Clasificados: {res['hechos']}  Registro: {res['registro']}")
+        print(f"Clasificados: {res['hechos']}  Repetidos: {res['repetidos']}  Fotos parecidas: {res['parecidas']}"
+              f"  Registro: {res['registro']}")
     for e in res["errores"]:
         print("  ERROR", e)
     if a.extraer:

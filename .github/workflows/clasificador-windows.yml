@@ -34,7 +34,7 @@ jobs:
       - name: Versión
         id: version
         run: |
-          $v = "1.0.0"
+          $v = "1.1.0"
           if ("${{ github.ref }}" -like "refs/tags/clasificador-v*") { $v = "${{ github.ref_name }}".Replace("clasificador-v", "") }
           "valor=$v" >> $env:GITHUB_OUTPUT
           Write-Host "Versión: $v"
@@ -78,6 +78,12 @@ jobs:
           $app = "dist\ClasificadorArchivos"
           Copy-Item -Recurse "C:\Program Files\Tesseract-OCR" "$app\Tesseract-OCR"
           Copy-Item LEEME.md "$app\LEEME.txt"
+          # rclone: conexión con Google Drive, OneDrive, Dropbox y otras nubes
+          Invoke-WebRequest "https://downloads.rclone.org/rclone-current-windows-amd64.zip" -OutFile "$env:RUNNER_TEMP\rclone.zip"
+          Expand-Archive "$env:RUNNER_TEMP\rclone.zip" -DestinationPath "$env:RUNNER_TEMP\rclone"
+          New-Item -ItemType Directory -Force "$app\rclone" | Out-Null
+          Get-ChildItem "$env:RUNNER_TEMP\rclone" -Recurse -Include rclone.exe, COPYING | Copy-Item -Destination "$app\rclone"
+          & "$app\rclone\rclone.exe" version
 
       - name: Autoprueba del programa compilado
         run: |
@@ -95,6 +101,7 @@ jobs:
           $guante = $r.resultados | Where-Object { $_.nombre -eq "muestra_guante.png" }
           if ($guante.marca -ne "Ansell" -or $guante.modelo -ne "11-542") { throw "No detectó marca/modelo en la imagen" }
           if ($r.extraccion -lt 3) { throw "La extracción de imágenes no funcionó" }
+          if ($r.nube.archivos -lt 3 -or -not $r.nube.huellas) { throw "La revisión de archivos en línea (rclone) no funcionó" }
           Write-Host "Autoprueba correcta"
 
       - name: Crear instalador (Inno Setup)

@@ -1,16 +1,20 @@
-"""Renombrar, clasificar en carpetas, deshacer y reportes."""
+"""Renombrar, clasificar en carpetas (en la computadora o en la nube), archivos repetidos, deshacer y reportes."""
 from __future__ import annotations
 
 import csv
 import json
+import os
 import re
-import shutil
 import unicodedata
 from datetime import datetime
 from pathlib import Path
 
+from . import duplicados
+from .almacen import AlmacenLocal, almacen_de
 from .analizador import (CATEGORIA_ADULTO, CATEGORIA_PERSONAL, CATEGORIA_REVISAR,
                          CATEGORIA_TRABAJO, Resultado)
+from .config import DATOS_USUARIO
+from .nube import huella_de
 
 MODOS = {
     "marca": "Por marca",
@@ -21,10 +25,17 @@ CARPETA_ADULTO = "Contenido para adultos (revisar)"
 CARPETA_REVISAR = "Revisar manualmente"
 CARPETA_EXTRAIDAS = "Imágenes extraídas"
 CARPETA_REGISTRO = "_registro"
-CARPETA_DUPLICADOS = "Duplicados"
+CARPETA_REPETIDOS = "Archivos repetidos"
+CARPETA_PARECIDAS = "Fotos muy parecidas (revisar)"
+CARPETA_REGISTROS_NUBE = DATOS_USUARIO / "registros"
 
 _INVALIDOS = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
 _RESERVADOS = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+_SUBCARPETA_TIPO = {
+    "Imagen": "Fotos", "Video": "Videos", "PDF": "PDF", "Word": "Word", "Excel": "Excel",
+    "PowerPoint": "PowerPoint", "Texto": "Textos", "Comprimido": "Comprimidos (zip, rar)",
+    "Audio": "Audios", "Programa": "Programas e instaladores", "Diseño o plano": "Diseños y planos",
+}
 
 
 def limpiar(texto: str, max_len: int = 60) -> str:
@@ -66,20 +77,28 @@ def nombre_sugerido(r: Resultado, plantilla: str) -> str:
 
 def carpeta_relativa(r: Resultado, modo: str) -> Path:
     """Subcarpeta (dentro de la carpeta principal) donde va el archivo."""
+    if r.repetido_de:
+        return Path(CARPETA_REPETIDOS)
+    if r.parecido_a:
+        return Path(CARPETA_REPETIDOS) / CARPETA_PARECIDAS
     if r.categoria == CATEGORIA_ADULTO:
         return Path(CARPETA_ADULTO)
     if r.categoria == CATEGORIA_REVISAR:
         return Path(CARPETA_REVISAR)
+    sub_tipo = _SUBCARPETA_TIPO.get(r.tipo_archivo, "Otros archivos")
     if r.categoria == CATEGORIA_PERSONAL:
-        sub = {"Video": "Videos", "Captura de pantalla": "Capturas de pantalla"}.get(r.tipo_imagen)
-        if not sub:
-            sub = "Fotos" if r.tipo_archivo == "Imagen" else "Documentos"
-        mes = (r.fecha or "")[:7] or "Sin fecha"
-        return Path("Personal") / sub / mes
+        sub = {"Captura de pantalla": "Capturas de pantalla"}.get(r.tipo_imagen, sub_tipo)
+        if r.tipo_archivo in ("Imagen", "Video"):
+            return Path("Personal") / sub / ((r.fecha or "")[:7] or "Sin fecha")
+        return Path("Personal") / sub
     if r.categoria == CATEGORIA_TRABAJO:
-        marca = limpiar(r.marca) or "Sin marca"
+        marca = limpiar(r.marca)
         producto = limpiar(r.producto) or "Otros productos"
         tipo = limpiar(r.tipo_documento or r.tipo_imagen or r.tipo_archivo) or "Otros"
+        if not marca and r.tipo_archivo not in ("Imagen", "Video"):
+            # Documentos de trabajo sin marca: por tipo de documento (Factura, Cotización...) o por programa
+            return Path("Trabajo") / "Documentos" / (limpiar(r.tipo_documento) or sub_tipo)
+        marca = marca or "Sin marca"
         if modo == "producto":
             return Path("Trabajo") / producto / marca
         if modo == "tipo":
@@ -88,25 +107,22 @@ def carpeta_relativa(r: Resultado, modo: str) -> Path:
         if r.modelo:
             destino /= limpiar(r.modelo)
         return destino / tipo
-    return Path("Sin clasificar") / (r.tipo_archivo or "Otros")
+    return Path("Sin clasificar") / sub_tipo
 
 
 def ruta_libre(ruta: Path) -> Path:
     """Si ya existe un archivo con ese nombre, agrega (2), (3)..."""
-    if not ruta.exists():
-        return ruta
-    n = 2
-    while True:
-        candidata = ruta.with_name(f"{ruta.stem} ({n}){ruta.suffix}")
-        if not candidata.exists():
-            return candidata
-        n += 1
+    return Path(AlmacenLocal().ruta_libre(ruta))
 
 
-def _guardar_registro(destino: Path, tipo: str, operaciones: list) -> Path | None:
+def _origen(r: Resultado, almacen) -> str:
+    return r.ruta_nube if almacen.es_nube else r.ruta
+
+
+def _guardar_registro(carpeta: Path, tipo: str, operaciones: list) -> Path | None:
     if not operaciones:
         return None
-    carpeta = destino / CARPETA_REGISTRO
+    carpeta = Path(carpeta)
     carpeta.mkdir(parents=True, exist_ok=True)
     ruta = carpeta / f"{tipo}_{datetime.now():%Y%m%d_%H%M%S}.json"
     ruta.write_text(json.dumps({"tipo": tipo, "fecha": datetime.now().isoformat(timespec="seconds"),
@@ -115,111 +131,154 @@ def _guardar_registro(destino: Path, tipo: str, operaciones: list) -> Path | Non
     return ruta
 
 
-def clasificar(resultados: list[Resultado], destino, modo: str = "marca", mover: bool = False,
-               renombrar: bool = True, separar_duplicados: bool = True, progreso=None) -> dict:
-    """Copia o mueve cada archivo a su carpeta dentro de `destino`."""
-    destino = Path(destino)
-    destino.mkdir(parents=True, exist_ok=True)
-    operaciones, errores, vistos = [], [], {}
-    for i, r in enumerate(resultados):
-        if progreso:
-            progreso(i, len(resultados), r.nombre)
-        origen = Path(r.ruta)
-        if not origen.exists():
-            errores.append(f"{r.nombre}: ya no existe")
-            continue
-        sub = carpeta_relativa(r, modo)
-        if separar_duplicados and r.huella and r.huella in vistos:
-            sub = Path(CARPETA_DUPLICADOS)
-            r.notas.append(f"Duplicado de {vistos[r.huella]}")
-        elif r.huella:
-            vistos[r.huella] = r.nombre
-        nombre = (r.nuevo_nombre or r.nombre) if renombrar else r.nombre
-        final = ruta_libre(destino / sub / limpiar(nombre, 150))
+def carpeta_registro(destino, almacen) -> Path:
+    return CARPETA_REGISTROS_NUBE if almacen.es_nube else Path(destino) / CARPETA_REGISTRO
+
+
+def huellas_en_destino(destino, almacen, resultados: list) -> dict:
+    """{huella: nombre} de lo que ya hay en la carpeta de destino, para no guardar repetidos."""
+    indice = {}
+    if almacen.es_nube:
         try:
-            final.parent.mkdir(parents=True, exist_ok=True)
-            if mover:
-                shutil.move(str(origen), str(final))
-            else:
-                shutil.copy2(str(origen), str(final))
-            operaciones.append({"origen": str(origen), "destino": str(final), "accion": "mover" if mover else "copiar"})
-            if mover:
-                r.ruta, r.nombre = str(final), final.name
-        except OSError as e:
-            errores.append(f"{r.nombre}: {e}")
-    registro = _guardar_registro(destino, "clasificacion", operaciones)
-    return {"hechos": len(operaciones), "errores": errores, "registro": str(registro or "")}
+            for e in almacen.rclone.listar(almacen.cuenta, str(destino)):
+                h = huella_de(e)
+                if h and not e["Path"].startswith(CARPETA_REPETIDOS):
+                    indice[h] = e["Name"]
+        except Exception:
+            pass
+        return indice
+    destino = Path(destino)
+    if not destino.exists():
+        return indice
+    tamanos = {r.tamano for r in resultados if r.tamano}
+    for raiz, carpetas, archivos in os.walk(destino):
+        carpetas[:] = [c for c in carpetas if c not in (CARPETA_REPETIDOS, CARPETA_REGISTRO)]
+        for n in archivos:
+            p = Path(raiz) / n
+            try:
+                if p.stat().st_size in tamanos:  # solo se lee el contenido si el tamaño coincide
+                    indice[duplicados.hash_completo(p)] = n
+            except OSError:
+                continue
+    return indice
 
 
-def renombrar_en_su_lugar(resultados: list[Resultado], carpeta_registro, progreso=None) -> dict:
-    """Renombra cada archivo en la misma carpeta donde está (opción independiente)."""
+def clasificar(resultados: list[Resultado], destino, modo: str = "marca", mover: bool = False,
+               renombrar: bool = True, separar_duplicados: bool = True, progreso=None, almacen=None) -> dict:
+    """Copia o mueve cada archivo a su carpeta dentro de `destino` (en la computadora o en la nube)."""
+    almacen = almacen or AlmacenLocal()
+    destino = str(destino)
+    if not almacen.es_nube:
+        Path(destino).mkdir(parents=True, exist_ok=True)
+    resumen_rep = {"exactos": 0, "parecidas": 0}
+    if separar_duplicados:
+        ya = huellas_en_destino(destino, almacen, resultados)
+        resumen_rep = duplicados.marcar_repetidos(resultados, ya)
     operaciones, errores = [], []
     for i, r in enumerate(resultados):
         if progreso:
             progreso(i, len(resultados), r.nombre)
-        origen = Path(r.ruta)
-        nuevo = limpiar(r.nuevo_nombre or "", 150)
-        if not nuevo or nuevo == origen.name or not origen.exists():
+        origen = _origen(r, almacen)
+        if not origen or not almacen.existe(origen):
+            errores.append(f"{r.nombre}: ya no existe")
             continue
-        if nuevo.lower() == origen.name.lower():
-            final = origen.with_name(nuevo)  # solo cambian mayúsculas/minúsculas
-        else:
-            final = ruta_libre(origen.with_name(nuevo))
+        sub = carpeta_relativa(r, modo)
+        if r.repetido_de:
+            r.notas.append(f"Repetido de: {r.repetido_de}")
+        elif r.parecido_a:
+            r.notas.append(f"Foto muy parecida a: {r.parecido_a}")
+        # Los repetidos conservan su nombre original para que sea fácil reconocerlos y borrarlos
+        nombre = (r.nuevo_nombre or r.nombre) if renombrar and not (r.repetido_de or r.parecido_a) else r.nombre
+        final = almacen.ruta_libre(almacen.unir(destino, *sub.parts, limpiar(nombre, 150)))
         try:
-            origen.rename(final)
-            operaciones.append({"origen": str(origen), "destino": str(final), "accion": "renombrar"})
-            r.ruta, r.nombre = str(final), final.name
-        except OSError as e:
+            if mover:
+                almacen.mover(origen, final)
+            else:
+                almacen.copiar(origen, final)
+            operaciones.append({"origen": origen, "destino": final, "accion": "mover" if mover else "copiar",
+                                **almacen.describir()})
+            if mover:
+                if almacen.es_nube:
+                    r.ruta_nube = final
+                else:
+                    r.ruta = final
+                r.nombre = almacen.nombre_de(final)
+        except Exception as e:
             errores.append(f"{r.nombre}: {e}")
-    registro = _guardar_registro(Path(carpeta_registro), "renombrado", operaciones)
+    registro = _guardar_registro(carpeta_registro(destino, almacen), "clasificacion", operaciones)
+    return {"hechos": len(operaciones), "errores": errores, "registro": str(registro or ""),
+            "repetidos": resumen_rep["exactos"], "parecidas": resumen_rep["parecidas"]}
+
+
+def renombrar_en_su_lugar(resultados: list[Resultado], carpeta_registro_local, progreso=None, almacen=None) -> dict:
+    """Renombra cada archivo en la misma carpeta donde está (opción independiente)."""
+    almacen = almacen or AlmacenLocal()
+    operaciones, errores = [], []
+    for i, r in enumerate(resultados):
+        if progreso:
+            progreso(i, len(resultados), r.nombre)
+        origen = _origen(r, almacen)
+        nuevo = limpiar(r.nuevo_nombre or "", 150)
+        if not nuevo or not origen or nuevo == almacen.nombre_de(origen):
+            continue
+        candidato = almacen.unir(almacen.padre(origen), nuevo)
+        if nuevo.lower() == almacen.nombre_de(origen).lower():
+            final = candidato  # solo cambian mayúsculas/minúsculas
+        else:
+            final = almacen.ruta_libre(candidato)
+        try:
+            almacen.mover(origen, final)
+            operaciones.append({"origen": origen, "destino": final, "accion": "renombrar", **almacen.describir()})
+            if almacen.es_nube:
+                r.ruta_nube = final
+            else:
+                r.ruta = final
+            r.nombre = almacen.nombre_de(final)
+        except Exception as e:
+            errores.append(f"{r.nombre}: {e}")
+    carpeta = CARPETA_REGISTROS_NUBE if almacen.es_nube else Path(carpeta_registro_local) / CARPETA_REGISTRO
+    registro = _guardar_registro(carpeta, "renombrado", operaciones)
     return {"hechos": len(operaciones), "errores": errores, "registro": str(registro or "")}
 
 
 def deshacer(ruta_registro) -> dict:
-    """Revierte una clasificación (borra copias / regresa archivos movidos) o un renombrado."""
+    """Revierte una clasificación, un renombrado o una extracción (en la computadora o en la nube)."""
     datos = json.loads(Path(ruta_registro).read_text(encoding="utf-8"))
     hechos, errores = 0, []
+    almacenes = {}
     for op in reversed(datos.get("operaciones", [])):
-        origen, destino = Path(op["origen"]), Path(op["destino"])
+        clave = (op.get("almacen", "local"), op.get("cuenta", ""))
+        almacen = almacenes.setdefault(clave, almacen_de(op))
+        origen, destino = op["origen"], op["destino"]
         try:
             if op["accion"] in ("copiar", "extraer"):  # el original sigue en su lugar: borrar la copia
-                if destino.exists():
-                    destino.unlink()
+                if almacen.existe(destino):
+                    almacen.borrar(destino)
                     hechos += 1
             elif op["accion"] in ("mover", "renombrar"):
-                if destino.exists() and str(origen).lower() == str(destino).lower():
-                    destino.rename(origen)  # solo cambió mayúsculas/minúsculas
+                if almacen.existe(destino) and (origen.lower() == destino.lower() or not almacen.existe(origen)):
+                    almacen.mover(destino, origen)
                     hechos += 1
-                elif destino.exists() and not origen.exists():
-                    origen.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.move(str(destino), str(origen))
-                    hechos += 1
-        except OSError as e:
-            errores.append(f"{destino.name}: {e}")
-    # quitar carpetas que quedaron vacías
-    for op in datos.get("operaciones", []):
-        carpeta = Path(op["destino"]).parent
-        for _ in range(4):
-            try:
-                carpeta.rmdir()
-            except OSError:
-                break
-            carpeta = carpeta.parent
+            almacen.quitar_carpetas_vacias(destino)
+        except Exception as e:
+            errores.append(f"{almacen.nombre_de(destino)}: {e}")
     Path(ruta_registro).rename(Path(ruta_registro).with_suffix(".deshecho"))
     return {"hechos": hechos, "errores": errores}
 
 
-def ultimo_registro(destino) -> Path | None:
-    carpeta = Path(destino) / CARPETA_REGISTRO
-    if not carpeta.exists():
-        return None
-    registros = sorted(carpeta.glob("*.json"), key=lambda p: p.stat().st_mtime)
-    return registros[-1] if registros else None
+def ultimo_registro(*carpetas_destino) -> Path | None:
+    """El registro más reciente entre las carpetas de destino dadas y los registros de la nube."""
+    candidatos = []
+    for d in [*(Path(c) / CARPETA_REGISTRO for c in carpetas_destino if c), CARPETA_REGISTROS_NUBE]:
+        if d.exists():
+            candidatos += list(d.glob("*.json"))
+    return max(candidatos, key=lambda p: p.stat().st_mtime) if candidatos else None
 
 
 COLUMNAS_REPORTE = ["nombre", "nuevo_nombre", "categoria", "tipo_archivo", "tipo_imagen", "tipo_documento",
-                    "marca", "modelo", "producto", "descripcion", "confianza", "puntaje_adulto", "rostros",
-                    "fecha", "metodo", "ruta", "error", "notas"]
+                    "marca", "modelo", "producto", "descripcion", "repetido_de", "parecido_a", "confianza",
+                    "puntaje_adulto", "rostros", "fecha", "tamano", "metodo", "origen", "cuenta", "ruta_nube",
+                    "ruta", "error", "notas"]
 
 
 def exportar_reporte(resultados: list[Resultado], ruta_csv) -> Path:

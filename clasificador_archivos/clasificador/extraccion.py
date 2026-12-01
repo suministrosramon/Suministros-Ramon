@@ -75,6 +75,8 @@ def _es_codigo(c: str, prefijos_norma: set, permitir_solo_digitos: bool = False)
         return False  # probablemente un año
     if re.fullmatch(r"[\d\-\s\.]{9,}", c):
         return False  # teléfono / cuenta
+    if re.fullmatch(r"[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}", c) or re.fullmatch(r"[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d", c):
+        return False  # RFC o CURP
     return True
 
 

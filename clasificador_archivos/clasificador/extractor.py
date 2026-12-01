@@ -29,6 +29,9 @@ class Extractor:
         self.cat = cat
         self.detector = detector or DetectorAdulto()
         self.tamano_min = int(cfg.get("tamano_min_imagen", 120))
+        self.almacen = None      # AlmacenNube para guardar en línea
+        self._base_local = None  # carpeta temporal donde se preparan las imágenes antes de subirlas
+        self._base_nube = ""
         ocr.configurar(cfg.get("tesseract_cmd", ""), cfg.get("idiomas_ocr", "spa+eng"))
 
     def _contexto(self, texto: str, nombre: str, r: Resultado, img: Image.Image | None) -> tuple[str, str, str]:
@@ -76,13 +79,23 @@ class Extractor:
                 lectores.a_rgb(img).save(destino, quality=92)
             else:
                 img.save(destino)
+        if self.almacen is not None and self.almacen.es_nube:
+            # En la nube: se sube la imagen a la misma subcarpeta dentro de la carpeta principal en línea
+            relativa = destino.relative_to(self._base_local).as_posix()
+            remoto = self.almacen.ruta_libre(self.almacen.unir(self._base_nube, relativa))
+            self.almacen.subir(destino, remoto)
+            operaciones.append({"origen": origen, "destino": remoto, "accion": "extraer",
+                                **self.almacen.describir()})
+            return destino
         operaciones.append({"origen": origen, "destino": str(destino), "accion": "extraer"})
         return destino
 
     def extraer(self, r: Resultado, base, operaciones: list) -> int:
         """Extrae las imágenes de un archivo ya analizado. Devuelve cuántas guardó."""
         base = Path(base)
-        ruta = Path(r.ruta)
+        ruta = Path(r.ruta) if r.ruta else None
+        if ruta is None or not ruta.exists():
+            return 0  # archivo en línea que no se descargó (muy grande o sin contenido legible)
         guardadas = 0
         if r.tipo_archivo == "PDF":
             if ruta.suffix.lower() != ".pdf":
@@ -100,7 +113,7 @@ class Extractor:
                 carpeta = self._carpeta(base, marca, modelo, self._es_adulta(img.convert("RGB"), r), r)
                 self._guardar(datos, None, ext, carpeta / nombre, operaciones, r.ruta)
                 guardadas += 1
-        elif r.tipo_archivo == "Documento":
+        elif lectores.es_documento_office(ruta):
             for n, datos, ext in lectores.imagenes_de_office(ruta):
                 try:
                     img = Image.open(io.BytesIO(datos))
@@ -136,14 +149,38 @@ class Extractor:
         return guardadas
 
 
-def extraer_todo(extractor: Extractor, resultados: list[Resultado], base, progreso=None) -> dict:
+def extraer_todo(extractor: Extractor, resultados: list[Resultado], base, progreso=None, almacen=None) -> dict:
+    """Extrae las imágenes de todos los archivos. `base` es la carpeta principal (local o en la nube)."""
     operaciones, errores, total = [], [], 0
+    if almacen is not None and almacen.es_nube:
+        import tempfile
+
+        extractor.almacen = almacen
+        extractor._base_nube = str(base)
+        extractor._base_local = Path(tempfile.mkdtemp(prefix="extraidas_"))
+        base_trabajo = extractor._base_local
+    else:
+        base_trabajo = Path(base)
+    from . import duplicados
+
+    duplicados.marcar_repetidos(resultados)  # no extraer dos veces las imágenes de archivos repetidos
     for i, r in enumerate(resultados):
         if progreso:
             progreso(i, len(resultados), r.nombre)
+        if r.repetido_de:
+            continue
         try:
-            total += extractor.extraer(r, base, operaciones)
+            total += extractor.extraer(r, base_trabajo, operaciones)
         except Exception as e:
             errores.append(f"{r.nombre}: {e}")
-    registro = _guardar_registro(Path(base), "extraccion", operaciones)
+    from .organizador import carpeta_registro
+
+    registro = _guardar_registro(carpeta_registro(base, almacen) if almacen else Path(base) / "_registro",
+                                 "extraccion", operaciones)
+    if extractor._base_local is not None:
+        import shutil
+
+        shutil.rmtree(extractor._base_local, ignore_errors=True)
+        extractor._base_local = None
+        extractor.almacen = None
     return {"hechos": total, "errores": errores, "registro": str(registro or "")}
