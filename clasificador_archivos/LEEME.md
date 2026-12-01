@@ -50,18 +50,37 @@ Modos de clasificación de *Trabajo*:
 * **Por tipo de producto:** `Trabajo/<Guantes, Cascos, Calzado…>/<Marca>/`
 * **Por tipo de imagen o documento:** `Trabajo/<Ficha técnica, Factura, Logotipo, Foto de producto…>/<Marca>/`
 
-## Instalación en Windows
+## Instalación en Windows (programa normal)
+
+1. Entre a <https://github.com/suministrosramon/Suministros-Ramon/releases> y descargue
+   **`Instalar_ClasificadorArchivos_<versión>.exe`**.
+2. Ábralo y siga los pasos. No pide permisos de administrador y no hay que instalar nada más:
+   ya incluye el lector de texto (Tesseract OCR, español e inglés) y el detector de contenido.
+   * Si aparece **"Windows protegió su PC"**, presione **Más información → Ejecutar de todas formas**
+     (el programa no tiene firma digital de pago).
+3. Ábralo desde el acceso directo **Clasificador de Archivos** del escritorio o del menú Inicio.
+   Para quitarlo: *Configuración de Windows → Aplicaciones → Clasificador de Archivos → Desinstalar*.
+
+¿Sin instalar? Descargue **`ClasificadorArchivos_portable.zip`**, descomprímalo (por ejemplo en una
+memoria USB) y abra `ClasificadorArchivos.exe`.
+
+La configuración y el catálogo de marcas se guardan en `%APPDATA%\ClasificadorArchivos`.
+
+### Desde el código fuente (opcional, para programadores)
 
 1. Instale **Python 3.10 o más nuevo** desde <https://www.python.org/downloads/> y marque
    **"Add python.exe to PATH"**.
-2. Copie la carpeta `clasificador_archivos` a su computadora y haga doble clic en **`instalar.bat`**.
-   Instala las librerías y también **Tesseract OCR** (el lector de texto de imágenes).
-   * Si Tesseract no se instala solo, descárguelo de <https://github.com/UB-Mannheim/tesseract/wiki>.
-     Durante la instalación, en *Additional language data*, marque **Spanish**.
-3. Abra el programa con **`iniciar.bat`**.
+2. Ejecute **`instalar.bat`** (instala las librerías y Tesseract OCR) y luego **`iniciar.bat`**.
+   Si Tesseract no se instala solo, descárguelo de <https://github.com/UB-Mannheim/tesseract/wiki>
+   y marque **Spanish** en *Additional language data*.
 
 En Mac o Linux: instale Tesseract (`brew install tesseract tesseract-lang` o
 `sudo apt install tesseract-ocr tesseract-ocr-spa`) y ejecute `./iniciar.sh`.
+
+### Crear una nueva versión del instalador
+
+GitHub lo compila solo (`.github/workflows/clasificador-windows.yml`). Para publicar una versión nueva
+en *Releases*, cree una etiqueta como `clasificador-v1.0.1` y súbala.
 
 ## Formatos que entiende
 
@@ -115,4 +134,4 @@ python -m clasificador --deshacer "D:\Clasificados\_registro\clasificacion_20260
 
 * Por seguridad, la opción predeterminada es **copiar**; los originales no se tocan. Todo se puede deshacer.
 * Los logotipos muy estilizados pueden no leerse con OCR; corríjalos con doble clic o use el análisis con IA.
-* La clave de API se guarda en `config.json` en esta carpeta, que no se sube al repositorio.
+* La clave de API se guarda en `config.json` (en `%APPDATA%\ClasificadorArchivos` si usa el instalador); no se sube al repositorio.

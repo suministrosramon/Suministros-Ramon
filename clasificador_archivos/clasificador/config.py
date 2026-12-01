@@ -7,9 +7,28 @@ import shutil
 import sys
 from pathlib import Path
 
-RAIZ_PROGRAMA = Path(__file__).resolve().parent.parent
-RUTA_CONFIG = RAIZ_PROGRAMA / "config.json"
-RUTA_CATALOGO = RAIZ_PROGRAMA / "catalogo.json"
+CONGELADO = getattr(sys, "frozen", False)  # True cuando corre como programa instalado (.exe)
+
+if CONGELADO:
+    # Programa instalado: los archivos incluidos están junto al .exe y la configuración del
+    # usuario se guarda en %APPDATA%\ClasificadorArchivos (siempre se puede escribir ahí).
+    RAIZ_PROGRAMA = Path(sys.executable).resolve().parent
+    RECURSOS = Path(getattr(sys, "_MEIPASS", RAIZ_PROGRAMA))
+    DATOS_USUARIO = Path(os.environ.get("APPDATA") or Path.home()) / "ClasificadorArchivos"
+else:
+    RAIZ_PROGRAMA = Path(__file__).resolve().parent.parent
+    RECURSOS = RAIZ_PROGRAMA
+    DATOS_USUARIO = RAIZ_PROGRAMA
+
+RUTA_CONFIG = DATOS_USUARIO / "config.json"
+RUTA_CATALOGO = DATOS_USUARIO / "catalogo.json"
+
+if CONGELADO and not RUTA_CATALOGO.exists():
+    try:  # primera vez: copiar el catálogo incluido para que el usuario pueda editarlo
+        DATOS_USUARIO.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(RECURSOS / "catalogo.json", RUTA_CATALOGO)
+    except OSError:
+        RUTA_CATALOGO = RECURSOS / "catalogo.json"
 
 VALORES_POR_DEFECTO = {
     # OCR (lectura de texto dentro de imágenes)
@@ -34,6 +53,10 @@ VALORES_POR_DEFECTO = {
 
 
 def _detectar_tesseract() -> str:
+    for base in (RAIZ_PROGRAMA, RECURSOS):  # Tesseract incluido en el instalador
+        incluido = base / "Tesseract-OCR" / ("tesseract.exe" if sys.platform.startswith("win") else "tesseract")
+        if incluido.is_file():
+            return str(incluido)
     encontrado = shutil.which("tesseract")
     if encontrado:
         return encontrado
@@ -61,12 +84,13 @@ def cargar_config() -> dict:
             cfg.update(json.loads(RUTA_CONFIG.read_text(encoding="utf-8")))
         except (OSError, ValueError):
             pass
-    if not cfg.get("tesseract_cmd"):
+    if not cfg.get("tesseract_cmd") or not os.path.isfile(cfg["tesseract_cmd"]):
         cfg["tesseract_cmd"] = _detectar_tesseract()
     return cfg
 
 
 def guardar_config(cfg: dict) -> None:
+    RUTA_CONFIG.parent.mkdir(parents=True, exist_ok=True)
     RUTA_CONFIG.write_text(json.dumps(cfg, indent=2, ensure_ascii=False), encoding="utf-8")
 
 
