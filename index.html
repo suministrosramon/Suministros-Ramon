@@ -287,43 +287,6 @@
             color: #000000;
         }
 
-
-        /* Botón de cotización en el Portal SR 360 Pro */
-        .portal-cotizar {
-            text-align: center;
-            padding: 1.5rem 1rem;
-        }
-        .portal-cotizar-texto {
-            color: var(--texto-secundario);
-            max-width: 640px;
-            margin: 0 auto 1.5rem;
-        }
-        .btn-portal-cotizar {
-            display: inline-block;
-            background-color: var(--amarillo-seguridad);
-            color: #000;
-            font-weight: bold;
-            text-decoration: none;
-            padding: 0.95rem 2rem;
-            font-size: 1.05rem;
-            border-radius: 4px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .btn-portal-cotizar:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
-        }
-        .portal-cotizar-ayuda {
-            margin-top: 1.2rem;
-            color: var(--texto-secundario);
-            font-size: 0.95rem;
-        }
-        .portal-cotizar-ayuda a {
-            color: var(--amarillo-seguridad);
-        }
-
         /* Formulario de Cotizaciones */
         .form-group {
             margin-bottom: 1.2rem;
@@ -637,7 +600,7 @@
             <div class="header-text">
                 <h1>SUMINISTROS RAMON</h1>
                 <p>Protección y equipo de alta calidad para tu empresa</p>
-                <a href="https://tu-tienda-en-linea.com" class="btn-tienda-header" target="_blank">🛒 Ir a la Tienda en Línea</a>
+                <a href="https://portal.suministrosramon.com.mx" rel="noopener" class="btn-tienda-header" target="_blank">🛒 Portal Tienda Online</a>
             </div>
             <div class="header-logo">
                 <img src="logo.png" alt="Suministros Ramón Logo">
@@ -650,9 +613,9 @@
         <a href="#Marcas">Marcas</a>
         <a href="#catalogo">Catálogo</a>
         <a href="#ubicacion">Ubicación</a>
-        <a href="https://portal.suministrosramon.com.mx" target="_blank" rel="noopener">Cotizaciones</a>
+        <a href="#Cotizaciones">Cotizaciones</a>
         <a href="#Contacto">Contacto</a>
-        <a href="https://tu-tienda-en-linea.com" target="_blank" class="nav-tienda">🛒 Tienda en Línea</a>
+        <a href="https://portal.suministrosramon.com.mx" rel="noopener" target="_blank" class="nav-tienda">🛒 Portal Tienda Online</a>
     </nav>
 
     <div class="container">
@@ -754,8 +717,8 @@
 
             <!-- Botones debajo del catálogo -->
             <div class="botones-catalogo">
-                <a href="https://tu-tienda-en-linea.com" target="_blank" class="btn-tienda-header">
-                    🛒 Ir a la Tienda en Línea
+                <a href="https://portal.suministrosramon.com.mx" rel="noopener" target="_blank" class="btn-tienda-header">
+                    🛒 Portal Tienda Online
                 </a>
                 <!-- IMPORTANTE: Cambia 'ruta-al-catalogo.pdf' por la ruta o enlace a tu PDF real -->
                 <a href="ruta-al-catalogo.pdf" target="_blank" class="btn-tienda-header btn-descarga">
@@ -774,15 +737,31 @@
             </div>
         </section>
 
-        <!-- Sección Cotizaciones: enlaza al Portal SR 360 Pro -->
+        <!-- Sección Cotizaciones (Formato Profesional con Formspree) -->
         <section id="Cotizaciones">
             <h2>Realiza tu cotización y pedido</h2>
             
-            <div class="portal-cotizar">
-                <p class="portal-cotizar-texto">Cotiza en línea en nuestro <strong>Portal SR 360 Pro</strong>: consulta productos, precios y existencias actualizados, arma tu cotización y da seguimiento a tus pedidos.</p>
-                <a href="https://portal.suministrosramon.com.mx" target="_blank" rel="noopener" class="btn-portal-cotizar">Cotizar en el Portal SR 360 Pro</a>
-                <p class="portal-cotizar-ayuda">¿Aún no tienes acceso? <a href="https://wa.me/522294587511?text=Hola,%20quiero%20acceso%20al%20Portal%20SR%20360%20Pro%20para%20cotizar" target="_blank" rel="noopener">Solicítalo por WhatsApp</a> y te enviamos tu invitación.</p>
-            </div> 
+            <!-- Recuerda cambiar TU_CODIGO_AQUI por el link de Formspree -->
+            <form action="https://formspree.io/f/TU_CODIGO_AQUI" method="POST">
+                <div class="form-group">
+                    <label for="nombre">Nombre Completo:</label>
+                    <input type="text" id="nombre" name="Nombre" required placeholder="Ej. Juan Pérez">
+                </div>
+
+                <div class="form-group">
+                    <label for="correo">Correo Electrónico Empresarial:</label>
+                    <!-- Formspree necesita que name sea "email" para responder fácilmente -->
+                    <input type="email" id="correo" name="email" required placeholder="Ej.@CorreoEmpresa.com">
+                </div>
+
+                <div class="form-group">
+                    <label for="mensaje">Mensaje o Cotización:</label>
+                    <!-- Aquí metimos todas tus peticiones dentro del placeholder para que el usuario sepa qué datos poner -->
+                    <textarea id="mensaje" name="Mensaje" rows="7" required placeholder="Escribe aquí los productos que necesitas cotizar. Por favor, incluye en tu mensaje:Puesto que desempeña, Nombre de la empresa, RFC empresarial y Teléfono de contacto."></textarea>
+                </div>
+
+                <button type="submit">Enviar Solicitud</button>
+            </form> 
         </section>
         
         <!-- Sección Contacto -->
@@ -813,7 +792,7 @@
                 </div>
             </div>
 
-            <a href="https://tu-tienda-en-linea.com" target="_blank" class="btn-tienda-header">🛒 Visitar Tienda en Línea</a>
+            <a href="https://portal.suministrosramon.com.mx" rel="noopener" target="_blank" class="btn-tienda-header">🛒 Portal Tienda Online</a>
         </section>
 
     </div>
