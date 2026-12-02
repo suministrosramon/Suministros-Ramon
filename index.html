@@ -287,6 +287,59 @@
             color: #000000;
         }
 
+
+        /* Cotizaciones: enlace al Portal SR 360 Pro */
+        .portal-cotizar {
+            text-align: center;
+            padding: 1.5rem 1rem;
+        }
+        .portal-cotizar-texto {
+            color: var(--texto-secundario);
+            max-width: 640px;
+            margin: 0 auto 1.5rem;
+        }
+        .portal-cotizar-botones {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .btn-portal-cotizar, .btn-portal-registro {
+            display: inline-block;
+            font-weight: bold;
+            text-decoration: none;
+            padding: 0.95rem 1.8rem;
+            font-size: 1rem;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: transform 0.2s, box-shadow 0.2s, background-color 0.2s;
+        }
+        .btn-portal-cotizar {
+            background-color: var(--amarillo-seguridad);
+            color: #000;
+        }
+        .btn-portal-registro {
+            border: 2px solid var(--amarillo-seguridad);
+            color: var(--amarillo-seguridad);
+        }
+        .btn-portal-cotizar:hover, .btn-portal-registro:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(245, 158, 11, 0.35);
+        }
+        .btn-portal-registro:hover {
+            background-color: var(--amarillo-seguridad);
+            color: #000;
+        }
+        .portal-cotizar-ayuda {
+            margin-top: 1.4rem;
+            color: var(--texto-secundario);
+            font-size: 0.95rem;
+        }
+        .portal-cotizar-ayuda a {
+            color: var(--amarillo-seguridad);
+        }
+
         /* Formulario de Cotizaciones */
         .form-group {
             margin-bottom: 1.2rem;
@@ -737,31 +790,18 @@
             </div>
         </section>
 
-        <!-- Sección Cotizaciones (Formato Profesional con Formspree) -->
+        <!-- Sección Cotizaciones: enlaza al Portal SR 360 Pro -->
         <section id="Cotizaciones">
             <h2>Realiza tu cotización y pedido</h2>
             
-            <!-- Recuerda cambiar TU_CODIGO_AQUI por el link de Formspree -->
-            <form action="https://formspree.io/f/TU_CODIGO_AQUI" method="POST">
-                <div class="form-group">
-                    <label for="nombre">Nombre Completo:</label>
-                    <input type="text" id="nombre" name="Nombre" required placeholder="Ej. Juan Pérez">
+            <div class="portal-cotizar">
+                <p class="portal-cotizar-texto">Cotiza en línea en nuestro <strong>Portal SR 360 Pro</strong>: consulta productos, precios y existencias actualizados, arma tu cotización y da seguimiento a tus pedidos.</p>
+                <div class="portal-cotizar-botones">
+                    <a href="https://portal.suministrosramon.com.mx/#/cotizador" target="_blank" rel="noopener" class="btn-portal-cotizar">Cotizar en el portal</a>
+                    <a href="https://portal.suministrosramon.com.mx/?registro=1" target="_blank" rel="noopener" class="btn-portal-registro">Soy cliente nuevo: solicitar acceso</a>
                 </div>
-
-                <div class="form-group">
-                    <label for="correo">Correo Electrónico Empresarial:</label>
-                    <!-- Formspree necesita que name sea "email" para responder fácilmente -->
-                    <input type="email" id="correo" name="email" required placeholder="Ej.@CorreoEmpresa.com">
-                </div>
-
-                <div class="form-group">
-                    <label for="mensaje">Mensaje o Cotización:</label>
-                    <!-- Aquí metimos todas tus peticiones dentro del placeholder para que el usuario sepa qué datos poner -->
-                    <textarea id="mensaje" name="Mensaje" rows="7" required placeholder="Escribe aquí los productos que necesitas cotizar. Por favor, incluye en tu mensaje:Puesto que desempeña, Nombre de la empresa, RFC empresarial y Teléfono de contacto."></textarea>
-                </div>
-
-                <button type="submit">Enviar Solicitud</button>
-            </form> 
+                <p class="portal-cotizar-ayuda">Registro exclusivo para personal de compras de empresas (con RFC). ¿Prefieres atención directa? <a href="https://wa.me/522294587511?text=Hola,%20necesito%20informes%20de%20cotizaci%C3%B3n" target="_blank" rel="noopener">Escríbenos por WhatsApp</a>.</p>
+            </div> 
         </section>
         
         <!-- Sección Contacto -->
