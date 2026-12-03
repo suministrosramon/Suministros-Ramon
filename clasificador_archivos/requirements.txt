@@ -1,0 +1,9 @@
+# Clasificador de archivos - dependencias
+Pillow>=10.0
+pillow-heif>=0.16        # fotos HEIC/HEIF de iPhone
+numpy>=1.24
+PyMuPDF>=1.24            # PDF: texto, páginas e imágenes incrustadas
+pytesseract>=0.3.10      # OCR (requiere instalar Tesseract aparte)
+opencv-python-headless>=4.8   # videos y detección de rostros
+nudenet>=3.4             # detección local de contenido para adultos (sin internet)
+anthropic>=0.80          # opcional: análisis profundo con Claude

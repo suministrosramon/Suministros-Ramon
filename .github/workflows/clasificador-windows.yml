@@ -1,0 +1,154 @@
+# Compila el Clasificador de Archivos como programa de Windows:
+#  - Instalar_ClasificadorArchivos_<versión>.exe  (instalador con acceso directo)
+#  - ClasificadorArchivos_portable.zip             (descomprimir y usar, sin instalar)
+# Incluye Tesseract OCR (español e inglés), por lo que no hay que instalar nada más.
+# Al subir una etiqueta "clasificador-v1.2.3" se publica en la sección Releases del repositorio.
+name: Clasificador de archivos (Windows)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "clasificador_archivos/**"
+      - ".github/workflows/clasificador-windows.yml"
+      - "index.html"
+    tags: ["clasificador-v*"]
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "clasificador_archivos/**"
+      - ".github/workflows/clasificador-windows.yml"
+      - "index.html"
+      - "propuestas/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: clasificador_archivos
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Versión
+        id: version
+        run: |
+          $v = "1.1.0"
+          if ("${{ github.ref }}" -like "refs/tags/clasificador-v*") { $v = "${{ github.ref_name }}".Replace("clasificador-v", "") }
+          "valor=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "Versión: $v"
+
+      - name: Instalar dependencias de Python
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+
+      - name: Instalar Tesseract OCR con idioma español
+        run: |
+          choco install tesseract -y --no-progress
+          $tess = "C:\Program Files\Tesseract-OCR"
+          if (-not (Test-Path "$tess\tesseract.exe")) { throw "No se instaló Tesseract" }
+          foreach ($idioma in @("spa", "eng", "osd")) {
+            if (-not (Test-Path "$tess\tessdata\$idioma.traineddata")) {
+              Invoke-WebRequest "https://github.com/tesseract-ocr/tessdata/raw/main/$idioma.traineddata" -OutFile "$tess\tessdata\$idioma.traineddata"
+            }
+          }
+          & "$tess\tesseract.exe" --list-langs
+
+      - name: Instalar rclone para pruebas y empaquetado
+        run: |
+          Invoke-WebRequest "https://downloads.rclone.org/rclone-current-windows-amd64.zip" -OutFile "$env:RUNNER_TEMP\rclone.zip"
+          Expand-Archive "$env:RUNNER_TEMP\rclone.zip" -DestinationPath "$env:RUNNER_TEMP\rclone"
+          $rcloneDir = Get-ChildItem "$env:RUNNER_TEMP\rclone" -Directory | Select-Object -First 1
+          if (-not $rcloneDir -or -not (Test-Path (Join-Path $rcloneDir.FullName "rclone.exe"))) { throw "No se instaló rclone" }
+          $rcloneDir.FullName >> $env:GITHUB_PATH
+
+      - name: Pruebas automáticas
+        run: |
+          python -m pip install pytest
+          $env:PATH = "C:\Program Files\Tesseract-OCR;$env:PATH"
+          python -m pytest -q tests
+
+      - name: Crear el programa (.exe) con PyInstaller
+        run: |
+          pyinstaller --noconfirm --clean --windowed `
+            --name ClasificadorArchivos `
+            --icon empaquetado/icono.ico `
+            --paths . `
+            --add-data "catalogo.json;." `
+            --collect-submodules clasificador `
+            --collect-data nudenet `
+            --collect-all onnxruntime `
+            --collect-data cv2 `
+            --collect-all pillow_heif `
+            empaquetado/lanzador.py
+          $app = "dist\ClasificadorArchivos"
+          Copy-Item -Recurse "C:\Program Files\Tesseract-OCR" "$app\Tesseract-OCR"
+          Copy-Item LEEME.md "$app\LEEME.txt"
+          # rclone: conexión con Google Drive, OneDrive, Dropbox y otras nubes
+          New-Item -ItemType Directory -Force "$app\rclone" | Out-Null
+          $rcloneDir = Get-ChildItem "$env:RUNNER_TEMP\rclone" -Directory | Select-Object -First 1
+          Copy-Item (Join-Path $rcloneDir.FullName "rclone.exe") "$app\rclone\rclone.exe"
+          if (Test-Path (Join-Path $rcloneDir.FullName "COPYING")) { Copy-Item (Join-Path $rcloneDir.FullName "COPYING") "$app\rclone\COPYING" }
+          & "$app\rclone\rclone.exe" version
+
+      - name: Autoprueba del programa compilado
+        run: |
+          $muestras = "$env:RUNNER_TEMP\muestras"
+          python empaquetado/crear_muestras.py $muestras
+          $informe = "$env:RUNNER_TEMP\informe.json"
+          $archivos = Get-ChildItem $muestras -File | ForEach-Object { $_.FullName }
+          $p = Start-Process -FilePath "dist\ClasificadorArchivos\ClasificadorArchivos.exe" `
+                 -ArgumentList (@("--prueba", $informe) + $archivos) -Wait -PassThru
+          Get-Content $informe -Encoding utf8
+          $r = Get-Content $informe -Encoding utf8 | ConvertFrom-Json
+          if ($p.ExitCode -ne 0 -or -not $r.ok) { throw "La autoprueba falló" }
+          if (-not $r.ocr) { throw "El OCR (Tesseract) no funciona dentro del programa" }
+          if (-not $r.nudenet) { throw "El detector de contenido para adultos no está incluido" }
+          $guante = $r.resultados | Where-Object { $_.nombre -eq "muestra_guante.png" }
+          if ($guante.marca -ne "Ansell" -or $guante.modelo -ne "11-542") { throw "No detectó marca/modelo en la imagen" }
+          if ($r.extraccion -lt 3) { throw "La extracción de imágenes no funcionó" }
+          if ($r.nube.archivos -lt 3 -or -not $r.nube.huellas) { throw "La revisión de archivos en línea (rclone) no funcionó" }
+          Write-Host "Autoprueba correcta"
+
+      - name: Crear instalador (Inno Setup)
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
+          & $iscc "/DMiVersion=${{ steps.version.outputs.valor }}" empaquetado/instalador.iss
+          if ($LASTEXITCODE -ne 0) { throw "Falló Inno Setup" }
+          Compress-Archive -Path "dist\ClasificadorArchivos\*" -DestinationPath "empaquetado\salida\ClasificadorArchivos_portable.zip"
+          Get-ChildItem empaquetado\salida
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClasificadorArchivos-Windows
+          path: clasificador_archivos/empaquetado/salida/*
+
+      - name: Publicar en Releases
+        if: startsWith(github.ref, 'refs/tags/clasificador-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Clasificador de Archivos ${{ steps.version.outputs.valor }}
+          body: |
+            Programa de Windows para analizar, clasificar, renombrar y extraer imágenes de archivos.
+
+            **Instalar:** descargue `Instalar_ClasificadorArchivos_${{ steps.version.outputs.valor }}.exe` y ábralo
+            (no pide permisos de administrador). Se crea un acceso directo en el escritorio.
+
+            **Sin instalar:** descargue `ClasificadorArchivos_portable.zip`, descomprímalo y abra `ClasificadorArchivos.exe`.
+
+            Si Windows muestra "Windows protegió su PC", presione **Más información → Ejecutar de todas formas**
+            (el programa no está firmado digitalmente).
+          files: clasificador_archivos/empaquetado/salida/*

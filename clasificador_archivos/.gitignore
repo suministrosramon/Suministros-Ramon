@@ -1,0 +1,8 @@
+# Configuración local (puede contener la clave de API)
+config.json
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+rclone.conf
+registros/
