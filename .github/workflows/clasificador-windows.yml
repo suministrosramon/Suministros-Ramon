@@ -11,12 +11,14 @@ on:
     paths:
       - "clasificador_archivos/**"
       - ".github/workflows/clasificador-windows.yml"
+      - "index.html"
     tags: ["clasificador-v*"]
   pull_request:
     branches: ["main"]
     paths:
       - "clasificador_archivos/**"
       - ".github/workflows/clasificador-windows.yml"
+      - "index.html"
   workflow_dispatch:
 
 permissions:
