@@ -248,3 +248,39 @@ def test_adjuntos_de_correo(tmp_path, monkeypatch):
 
 def test_rfc_no_es_modelo(cat):
     assert analizar_texto("Factura\nRFC: SRA010101AAA\nGuantes Ansell", "f.txt", cat).modelo == ""
+
+
+# ----------------------------------------------------------------------------- IA (API simulada)
+def test_analisis_claude_envia_solicitud_y_lee_json(monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    from clasificador import ia_claude
+
+    esperado = {
+        "categoria": "Trabajo", "tipo_imagen": "Ficha técnica", "tipo_documento": "Ficha técnica",
+        "marca": "3M", "modelo": "6200", "producto": "Protección respiratoria",
+        "descripcion": "Respirador 3M", "confianza": 0.98,
+    }
+    llamada = {}
+
+    class Messages:
+        def create(self, **kwargs):
+            llamada.update(kwargs)
+            return SimpleNamespace(
+                stop_reason="end_turn",
+                content=[SimpleNamespace(type="text", text=json.dumps(esperado, ensure_ascii=False))],
+            )
+
+    class Cliente:
+        def __init__(self, **kwargs):
+            llamada["cliente"] = kwargs
+            self.beta = SimpleNamespace(messages=Messages())
+
+    monkeypatch.setattr(ia_claude.anthropic, "Anthropic", Cliente)
+    resultado = ia_claude.analizar({}, "sk-prueba", "ficha.pdf", "3M 6200", marcas_conocidas=["3M"])
+
+    assert resultado == esperado
+    assert llamada["cliente"]["api_key"] == "sk-prueba"
+    assert llamada["messages"][0]["content"][-1]["text"].startswith("Nombre del archivo: ficha.pdf")
+    assert llamada["output_config"]["format"]["type"] == "json_schema"
