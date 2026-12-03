@@ -12,6 +12,11 @@ on:
       - "clasificador_archivos/**"
       - ".github/workflows/clasificador-windows.yml"
     tags: ["clasificador-v*"]
+  pull_request:
+    branches: ["main"]
+    paths:
+      - "clasificador_archivos/**"
+      - ".github/workflows/clasificador-windows.yml"
   workflow_dispatch:
 
 permissions:
