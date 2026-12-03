@@ -12,6 +12,7 @@ on:
       - "clasificador_archivos/**"
       - ".github/workflows/clasificador-windows.yml"
       - "index.html"
+      - "propuestas/**"
     tags: ["clasificador-v*"]
   pull_request:
     branches: ["main"]
@@ -19,6 +20,7 @@ on:
       - "clasificador_archivos/**"
       - ".github/workflows/clasificador-windows.yml"
       - "index.html"
+      - "propuestas/**"
   workflow_dispatch:
 
 permissions:
