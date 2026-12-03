@@ -61,6 +61,14 @@ jobs:
           }
           & "$tess\tesseract.exe" --list-langs
 
+      - name: Instalar rclone para pruebas y empaquetado
+        run: |
+          Invoke-WebRequest "https://downloads.rclone.org/rclone-current-windows-amd64.zip" -OutFile "$env:RUNNER_TEMP\rclone.zip"
+          Expand-Archive "$env:RUNNER_TEMP\rclone.zip" -DestinationPath "$env:RUNNER_TEMP\rclone"
+          $rcloneDir = Get-ChildItem "$env:RUNNER_TEMP\rclone" -Directory | Select-Object -First 1
+          if (-not $rcloneDir -or -not (Test-Path (Join-Path $rcloneDir.FullName "rclone.exe"))) { throw "No se instaló rclone" }
+          $rcloneDir.FullName >> $env:GITHUB_PATH
+
       - name: Pruebas automáticas
         run: |
           python -m pip install pytest
@@ -84,10 +92,10 @@ jobs:
           Copy-Item -Recurse "C:\Program Files\Tesseract-OCR" "$app\Tesseract-OCR"
           Copy-Item LEEME.md "$app\LEEME.txt"
           # rclone: conexión con Google Drive, OneDrive, Dropbox y otras nubes
-          Invoke-WebRequest "https://downloads.rclone.org/rclone-current-windows-amd64.zip" -OutFile "$env:RUNNER_TEMP\rclone.zip"
-          Expand-Archive "$env:RUNNER_TEMP\rclone.zip" -DestinationPath "$env:RUNNER_TEMP\rclone"
           New-Item -ItemType Directory -Force "$app\rclone" | Out-Null
-          Get-ChildItem "$env:RUNNER_TEMP\rclone" -Recurse -Include rclone.exe, COPYING | Copy-Item -Destination "$app\rclone"
+          $rcloneDir = Get-ChildItem "$env:RUNNER_TEMP\rclone" -Directory | Select-Object -First 1
+          Copy-Item (Join-Path $rcloneDir.FullName "rclone.exe") "$app\rclone\rclone.exe"
+          if (Test-Path (Join-Path $rcloneDir.FullName "COPYING")) { Copy-Item (Join-Path $rcloneDir.FullName "COPYING") "$app\rclone\COPYING" }
           & "$app\rclone\rclone.exe" version
 
       - name: Autoprueba del programa compilado
