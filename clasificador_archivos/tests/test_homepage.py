@@ -1,14 +1,14 @@
-"""Smoke checks for the static GitHub Pages homepage."""
-from collections import Counter
+"""Smoke checks for the static website and its rebranding previews."""
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+PAGES = [REPOSITORY_ROOT / "index.html", *sorted((REPOSITORY_ROOT / "propuestas").glob("*.html"))]
 
 
-class HomepageReferences(HTMLParser):
+class PageReferences(HTMLParser):
     def __init__(self):
         super().__init__()
         self.ids = set()
@@ -32,16 +32,21 @@ class HomepageReferences(HTMLParser):
                 self.local_files.append(parsed.path)
 
 
-def test_homepage_links_and_local_assets_exist():
-    homepage = REPOSITORY_ROOT / "index.html"
-    parser = HomepageReferences()
-    parser.feed(homepage.read_text(encoding="utf-8"))
+def test_static_pages_have_valid_anchors_and_local_files():
+    assert len(PAGES) >= 3, "Expected the homepage and two rebranding proposals"
+    errors = []
+    for page in PAGES:
+        parser = PageReferences()
+        parser.feed(page.read_text(encoding="utf-8"))
 
-    missing_fragments = sorted(set(parser.fragments) - parser.ids)
-    missing_files = sorted(
-        path for path in set(parser.local_files)
-        if not (REPOSITORY_ROOT / unquote(path.lstrip("/"))).is_file()
-    )
+        missing_fragments = sorted(set(parser.fragments) - parser.ids)
+        missing_files = sorted(
+            path for path in set(parser.local_files)
+            if not (page.parent / unquote(path)).resolve().is_file()
+        )
+        if missing_fragments:
+            errors.append(f"{page.relative_to(REPOSITORY_ROOT)} has missing sections: {missing_fragments}")
+        if missing_files:
+            errors.append(f"{page.relative_to(REPOSITORY_ROOT)} references missing files: {missing_files}")
 
-    assert not missing_fragments, f"Homepage links point to missing sections: {missing_fragments}"
-    assert not missing_files, f"Homepage references missing local files: {missing_files}"
+    assert not errors, "\n".join(errors)
