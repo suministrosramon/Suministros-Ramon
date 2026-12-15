@@ -617,6 +617,53 @@
             opacity: 1;
         }
 
+        /* Sección Ubicación con mapa */
+        .ubicacion-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 1.5rem;
+            align-items: stretch;
+        }
+
+        .mapa-wrap {
+            border: 1px solid var(--borde-tarjeta);
+            border-radius: 8px;
+            overflow: hidden;
+            min-height: 320px;
+        }
+
+        .mapa-wrap iframe {
+            width: 100%;
+            height: 100%;
+            min-height: 320px;
+            border: 0;
+            display: block;
+        }
+
+        .aviso-cita {
+            background: var(--bg-tarjeta);
+            border: 1px solid var(--borde-tarjeta);
+            border-left: 5px solid var(--amarillo-seguridad);
+            border-radius: 6px;
+            padding: 1.5rem;
+        }
+
+        .aviso-cita h3 {
+            color: var(--amarillo-seguridad);
+            text-transform: uppercase;
+            font-size: 1.1rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .aviso-cita p {
+            color: var(--texto-secundario);
+            margin-bottom: 0.8rem;
+        }
+
+        .aviso-cita strong {
+            color: var(--texto-claro);
+        }
+
         /* Media Queries para Móviles */
         @media (max-width: 768px) {
             nav {
@@ -643,6 +690,9 @@
                 font-size: 1.3rem;
             }
             .contacto-grid-layout {
+                grid-template-columns: 1fr;
+            }
+            .ubicacion-grid {
                 grid-template-columns: 1fr;
             }
             .carousel-btn {
@@ -796,7 +846,29 @@
         <!-- Sección Ubicación -->
         <section id="ubicacion">
             <h2>Nuestra Ubicación</h2>
-            <p style="margin-bottom: 1rem; color: var(--texto-secundario);">Boca del Río, Veracruz</p>
+            <p style="margin-bottom: 1rem; color: var(--texto-secundario);">Calle Juan Escutia 11, Col. Manantial, C.P. 94297, Boca del Río, Veracruz</p>
+            <div class="ubicacion-grid">
+                <div class="mapa-wrap">
+                    <iframe title="Mapa: Calle Juan Escutia 11, Col. Manantial, C.P. 94297, Boca del Río, Veracruz" src="https://www.google.com/maps?q=Suministros+Ram%C3%B3n%2C+Calle+Juan+Escutia+11%2C+Col.+Manantial%2C+Boca+del+R%C3%ADo%2C+Veracruz&output=embed" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+                <div class="aviso-cita">
+                    <h3>Atención a Empresas</h3>
+                    <p>En Suministros Ramón atendemos a empresas únicamente a través de los siguientes medios:</p>
+                    <p><strong>Correo electrónico:</strong></p>
+                    <ul style="color: var(--texto-secundario); margin: 0 0 1rem 1.4rem;">
+                        <li><a href="mailto:ventas@suministrosramon.com.mx" style="color: var(--amarillo-seguridad);">ventas@suministrosramon.com.mx</a></li>
+                        <li><a href="mailto:ventas2@suministrosramon.com.mx" style="color: var(--amarillo-seguridad);">ventas2@suministrosramon.com.mx</a></li>
+                        <li><a href="mailto:ventas3@suministrosramon.com.mx" style="color: var(--amarillo-seguridad);">ventas3@suministrosramon.com.mx</a></li>
+                    </ul>
+                    <p><strong>WhatsApp y llamadas:</strong></p>
+                    <ul style="color: var(--texto-secundario); margin: 0 0 1rem 1.4rem;">
+                        <li>Emilio Ramón: <a href="tel:+522294587511" style="color: var(--amarillo-seguridad);">229 458 7511</a></li>
+                        <li>Alexandra González: <a href="tel:+522292116939" style="color: var(--amarillo-seguridad);">229 211 6939</a></li>
+                        <li>Ariana Ramón: <a href="tel:+522291148613" style="color: var(--amarillo-seguridad);">229 114 8613</a></li>
+                    </ul>
+                    <p>Nuestras instalaciones operan como bodega y centro de distribución, por lo que no contamos con atención al público en el lugar. Si requiere acudir personalmente, su visita deberá agendarse con previa cita, confirmándola por teléfono o WhatsApp.</p>
+                </div>
+            </div>
         </section>
 
         <!-- Sección Cotizaciones: enlaza al Portal Comprador SR360pro -->
