@@ -245,6 +245,54 @@
             text-decoration: underline;
         }
 
+
+        /* Sección Ubicación con mapa */
+        .ubicacion-grid {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 1.5rem;
+            align-items: stretch;
+        }
+
+        .mapa-wrap {
+            border: 1px solid var(--borde-tarjeta);
+            border-radius: 8px;
+            overflow: hidden;
+            min-height: 320px;
+        }
+
+        .mapa-wrap iframe {
+            width: 100%;
+            height: 100%;
+            min-height: 320px;
+            border: 0;
+            display: block;
+        }
+
+        .aviso-cita {
+            background: var(--bg-tarjeta);
+            border: 1px solid var(--borde-tarjeta);
+            border-left: 5px solid var(--amarillo-seguridad);
+            border-radius: 6px;
+            padding: 1.5rem;
+        }
+
+        .aviso-cita h3 {
+            color: var(--amarillo-seguridad);
+            text-transform: uppercase;
+            font-size: 1.1rem;
+            margin-bottom: 0.8rem;
+        }
+
+        .aviso-cita p {
+            color: var(--texto-secundario);
+            margin-bottom: 0.8rem;
+        }
+
+        .aviso-cita strong {
+            color: var(--texto-claro);
+        }
+
         /* Botón Flotante de WhatsApp */
         .btn-whatsapp {
             position: fixed;
@@ -306,6 +354,9 @@
             }
             section {
                 padding: 1.4rem;
+            }
+            .ubicacion-grid {
+                grid-template-columns: 1fr;
             }
         }
     </style>
@@ -390,6 +441,22 @@
             </div>
         </section>
 
+
+        <section>
+            <h2>Ubicación</h2>
+            <div class="ubicacion-grid">
+                <div class="mapa-wrap">
+                    <iframe title="Mapa: Calle Juan Escutia 11, Col. Manantial, C.P. 94297, Boca del Río, Veracruz" src="https://www.google.com/maps?q=Calle%20Juan%20Escutia%2011%2C%20Col.%20Manantial%2C%20C.P.%2094297%2C%20Boca%20del%20R%C3%ADo%2C%20Veracruz&output=embed" loading="lazy" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>
+                </div>
+                <div class="aviso-cita">
+                    <h3>Atención solo con cita</h3>
+                    <p>Atendemos a empresas <strong>únicamente por correo electrónico, WhatsApp y llamada telefónica</strong>.</p>
+                    <p>En la bodega <strong>no se recibe público sin cita</strong>. Si desea venir, tiene que ser con <strong>previa cita</strong>.</p>
+                    <p>Teléfono y WhatsApp: <a href="tel:+522294587511" style="color: var(--amarillo-seguridad);">229 458 7511</a><br>
+                    Correo: <a href="mailto:ventas@suministrosramon.com.mx" style="color: var(--amarillo-seguridad);">ventas@suministrosramon.com.mx</a></p>
+                </div>
+            </div>
+        </section>
     </div>
 
     <!-- Botón Flotante de WhatsApp -->
