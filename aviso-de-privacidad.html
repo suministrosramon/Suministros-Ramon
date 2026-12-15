@@ -3,38 +3,404 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Aviso de privacidad | Suministros Ramón</title>
+    <meta name="description" content="Aviso de Privacidad de Suministros Ramón - Protección de datos personales en cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.">
+    <title>Aviso de Privacidad | Suministros Ramón</title>
     <style>
-        body { font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #f8fafc; line-height: 1.6; margin: 0; padding: 2rem 1rem; }
-        main { max-width: 800px; margin: 0 auto; background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 2rem; }
-        h1 { color: #f59e0b; font-size: 1.6rem; text-transform: uppercase; }
-        h2 { font-size: 1.1rem; margin-top: 1.5rem; }
-        p, li { color: #cbd5e1; }
-        a { color: #f59e0b; }
+        /* Variables Estilo Industrial */
+        :root {
+            --bg-principal: #0f172a;       /* Azul/Gris carbón oscuro */
+            --bg-seccion: #1e293b;         /* Gris industrial */
+            --bg-tarjeta: #243147;         /* Gris metálico suave */
+            --amarillo-seguridad: #f59e0b; /* Naranja/Amarillo de alta visibilidad */
+            --texto-claro: #f8fafc;
+            --texto-secundario: #94a3b8;
+            --borde-tarjeta: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto-claro);
+            line-height: 1.6;
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Encabezado Principal */
+        header {
+            background-color: #000000;
+            padding: 1.5rem 2rem;
+            border-bottom: 4px solid var(--amarillo-seguridad);
+            position: relative;
+        }
+
+        .header-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-text {
+            text-align: left;
+            flex-grow: 1;
+            padding: 2rem 2.5rem;
+            border-radius: 8px;
+            position: relative;
+            overflow: hidden;
+            background-image:
+                linear-gradient(
+                    to right,
+                    rgba(0, 0, 0, 0.45) 0%,
+                    rgba(0, 0, 0, 0.85) 75%,
+                    #000000 100%
+                ),
+                url('equipo_fondo.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        header h1 {
+            color: var(--amarillo-seguridad);
+            font-size: 2.2rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            margin-bottom: 0.3rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.8);
+        }
+
+        header p {
+            color: var(--texto-claro);
+            font-size: 1.1rem;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.9);
+            margin-bottom: 1rem;
+        }
+
+        .btn-tienda-header {
+            display: inline-block;
+            background-color: var(--amarillo-seguridad);
+            color: #000000;
+            font-weight: 700;
+            padding: 0.6rem 1.4rem;
+            border-radius: 4px;
+            text-decoration: none;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+            border: 2px solid var(--amarillo-seguridad);
+        }
+
+        .btn-tienda-header:hover {
+            background-color: #d97706;
+            border-color: #d97706;
+            transform: translateY(-2px);
+        }
+
+        .header-logo {
+            max-width: 280px;
+            height: auto;
+            flex-shrink: 0;
+            margin-left: 20px;
+        }
+
+        .header-logo img {
+            width: 100%;
+            height: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        /* Navegación */
+        nav {
+            background-color: #080d1a;
+            padding: 1rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        nav a {
+            color: var(--texto-claro);
+            text-decoration: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.9rem;
+            letter-spacing: 0.5px;
+            transition: color 0.2s;
+        }
+
+        nav a:hover {
+            color: var(--amarillo-seguridad);
+        }
+
+        nav a.nav-tienda {
+            color: var(--amarillo-seguridad);
+            border: 1px solid var(--amarillo-seguridad);
+            padding: 6px 14px;
+            border-radius: 4px;
+        }
+
+        nav a.nav-tienda:hover {
+            background-color: var(--amarillo-seguridad);
+            color: #000;
+        }
+
+        /* Contenedor General */
+        .container {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+
+        section {
+            margin-bottom: 2.5rem;
+            background: var(--bg-seccion);
+            padding: 2rem;
+            border-radius: 8px;
+            border: 1px solid var(--borde-tarjeta);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        h2 {
+            color: var(--texto-claro);
+            border-left: 5px solid var(--amarillo-seguridad);
+            padding-left: 12px;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            font-size: 1.5rem;
+            letter-spacing: 0.8px;
+        }
+
+        /* Texto del aviso */
+        .aviso-texto {
+            max-width: 850px;
+        }
+
+        .aviso-texto h3 {
+            color: var(--amarillo-seguridad);
+            font-size: 1.15rem;
+            margin-top: 1.8rem;
+            margin-bottom: 0.7rem;
+        }
+
+        .aviso-texto p {
+            color: var(--texto-secundario);
+            margin-bottom: 1rem;
+        }
+
+        .aviso-texto ul {
+            color: var(--texto-secundario);
+            margin: 0 0 1rem 1.4rem;
+        }
+
+        .aviso-texto li {
+            margin-bottom: 0.3rem;
+        }
+
+        .aviso-texto a {
+            color: var(--amarillo-seguridad);
+        }
+
+        .aviso-texto strong {
+            color: var(--texto-claro);
+        }
+
+        .aviso-fecha {
+            margin-top: 2rem;
+            font-size: 0.95rem;
+        }
+
+        .volver {
+            display: inline-block;
+            margin-top: 1.5rem;
+            color: var(--amarillo-seguridad);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .volver:hover {
+            text-decoration: underline;
+        }
+
+        /* Botón Flotante de WhatsApp */
+        .btn-whatsapp {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #25d366;
+            color: white;
+            border-radius: 50px;
+            padding: 12px 20px;
+            font-weight: bold;
+            text-decoration: none;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 1000;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        .btn-whatsapp:hover {
+            background-color: #128c7e;
+            transform: scale(1.05);
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            background-color: #080d1a;
+            color: var(--texto-secundario);
+            margin-top: 2rem;
+            border-top: 1px solid var(--borde-tarjeta);
+            font-size: 0.9rem;
+        }
+
+        /* Media Queries para Móviles */
+        @media (max-width: 768px) {
+            nav {
+                gap: 10px;
+                padding: 1rem 0.5rem;
+            }
+            nav a {
+                font-size: 0.85rem;
+                padding: 0.3rem;
+            }
+            .header-container {
+                flex-direction: column;
+                text-align: center;
+            }
+            .header-text {
+                padding: 1.5rem;
+                text-align: center;
+            }
+            .header-logo {
+                margin-left: 0;
+                margin-top: 15px;
+            }
+            h2 {
+                font-size: 1.3rem;
+            }
+            section {
+                padding: 1.4rem;
+            }
+        }
     </style>
 </head>
 <body>
-<main>
-    <h1>Aviso de privacidad</h1>
-    <p>Suministros Ramón, en Boca del Río, Veracruz, es responsable del tratamiento de los datos personales que nos proporcione a través de este sitio, del Portal Comprador SR360pro, del correo electrónico y de WhatsApp.</p>
 
-    <h2>Datos que recabamos</h2>
-    <p>Nombre, empresa, RFC (para registro de clientes en el portal), correo electrónico, teléfono/WhatsApp y los datos necesarios para cotizar, vender y entregar equipo de seguridad industrial.</p>
+    <header>
+        <div class="header-container">
+            <div class="header-text">
+                <h1>Suministros Ramón</h1>
+                <p>Protección y equipo de alta calidad para tu empresa</p>
+                <a href="https://portal.suministrosramon.com.mx" rel="noopener" class="btn-tienda-header" target="_blank">🛒 Portal Comprador SR360pro</a>
+            </div>
+            <div class="header-logo">
+                <img src="logo.png" alt="Suministros Ramón Logo">
+            </div>
+        </div>
+    </header>
 
-    <h2>Finalidades</h2>
-    <ul>
-        <li>Atender solicitudes de cotización e informes.</li>
-        <li>Dar acceso al Portal Comprador SR360pro a personal de compras de empresas clientes.</li>
-        <li>Procesar pedidos, facturación y entregas.</li>
-        <li>Dar seguimiento a cotizaciones y pedidos.</li>
-    </ul>
-    <p>No usamos sus datos para fines distintos a los aquí señalados sin su consentimiento.</p>
+    <nav>
+        <a href="index.html#nosotros">¿Quiénes Somos?</a>
+        <a href="index.html#Marcas">Marcas</a>
+        <a href="index.html#catalogo">Catálogo</a>
+        <a href="index.html#ubicacion">Ubicación</a>
+        <a href="index.html#Cotizaciones">Cotizaciones</a>
+        <a href="index.html#Contacto">Contacto</a>
+        <a href="aviso-de-privacidad.html">Aviso de Privacidad</a>
+        <a href="https://portal.suministrosramon.com.mx" rel="noopener" target="_blank" class="nav-tienda">🛒 Portal Comprador SR360pro</a>
+    </nav>
 
-    <h2>Derechos ARCO</h2>
-    <p>Usted puede ejercer sus derechos de acceso, rectificación, cancelación y oposición escribiendo a <a href="mailto:ventas3@suministrosramon.com.mx">ventas3@suministrosramon.com.mx</a> o por WhatsApp al <a href="https://wa.me/522294587511">+52 229 458 7511</a>.</p>
+    <div class="container">
 
-    <h2>Cambios a este aviso</h2>
-    <p>Cualquier cambio a este aviso se publicará en esta misma página.</p>
-</main>
+        <section>
+            <h2>Aviso de Privacidad</h2>
+            <div class="aviso-texto">
+                <p>En SUMINISTROS RAMÓN valoramos su confianza. Por ello, protegemos su información personal en cumplimiento con la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
+
+                <p><strong>Responsable de sus datos personales:</strong> Emilio Ramón Mora, persona física con actividad empresarial, con nombre comercial «Suministros Ramón», con domicilio en Calle Juan Escutia 11, Col. Manantial, Boca del Río, Ver., C.P. 94297.</p>
+
+                <h3>1. ¿Qué datos personales recabamos?</h3>
+                <p>Para poder brindarle el mejor servicio, solicitamos de usted los siguientes datos:</p>
+                <ul>
+                    <li>Nombre completo o razón social.</li>
+                    <li>Teléfono de contacto.</li>
+                    <li>Correo electrónico.</li>
+                    <li>Domicilio (para entregas y envíos).</li>
+                    <li>Datos de facturación (RFC, régimen fiscal, uso de CFDI), solo si requiere factura.</li>
+                </ul>
+                <p>No recabamos datos personales sensibles.</p>
+
+                <h3>2. ¿Para qué usamos sus datos?</h3>
+                <p>La información que nos proporciona es utilizada exclusivamente para las actividades propias de nuestro negocio de equipo de seguridad industrial.</p>
+                <p><strong>Finalidades primarias (necesarias para darle el servicio):</strong></p>
+                <ul>
+                    <li>Procesar sus compras, pedidos y cotizaciones.</li>
+                    <li>Realizar envíos y entregas de material a su domicilio u obra.</li>
+                    <li>Emitir facturas y comprobantes de pago.</li>
+                    <li>Atender garantías, cambios o devoluciones.</li>
+                </ul>
+                <p><strong>Finalidades secundarias (solo si usted lo acepta):</strong></p>
+                <ul>
+                    <li>Enviarle promociones, ofertas o disponibilidad de nuevos suministros.</li>
+                </ul>
+                <p>Si no desea que sus datos se usen para las finalidades secundarias, puede decirnos en cualquier momento por correo a <a href="mailto:ventas@suministrosramon.com.mx">ventas@suministrosramon.com.mx</a> o <a href="mailto:ventas2@suministrosramon.com.mx">ventas2@suministrosramon.com.mx</a>, o al teléfono <a href="tel:+522294587511">229 458 7511</a>. Su negativa no afecta el servicio que le damos.</p>
+
+                <h3>3. ¿Con quién compartimos su información?</h3>
+                <p>En Suministros Ramón no vendemos ni rentamos su información a terceros. Sus datos solo podrán ser compartidos con empresas de paquetería o fleteras, que los tratan por encargo nuestro y estrictamente para realizar la entrega de sus pedidos, o en caso de que alguna autoridad competente lo requiera por ley.</p>
+
+                <h3>4. Cámaras de seguridad</h3>
+                <p>Si usted visita nuestras instalaciones físicas, le informamos que contamos con cámaras de videovigilancia. Las imágenes captadas son utilizadas exclusivamente para la seguridad de nuestros clientes, personal y del establecimiento.</p>
+
+                <h3>5. ¿Cómo ejercer sus derechos ARCO (Acceso, Rectificación, Cancelación y Oposición)?</h3>
+                <p>Usted tiene derecho a conocer qué datos tenemos, pedir que los corrijamos, solicitar que los eliminemos de nuestra base de datos o pedir que dejemos de usarlos para ciertos fines (como publicidad). También puede revocar en cualquier momento el consentimiento que nos haya dado.</p>
+                <p>Para ejercer estos derechos, envíe un correo a <a href="mailto:ventas@suministrosramon.com.mx">ventas@suministrosramon.com.mx</a> o <a href="mailto:ventas2@suministrosramon.com.mx">ventas2@suministrosramon.com.mx</a>, comuníquese al teléfono <a href="tel:+522294587511">229 458 7511</a>, o acuda a nuestro domicilio en Boca del Río, Veracruz, con una identificación oficial y un escrito breve explicando su solicitud. La atención en nuestro domicilio es con previa cita: primero llame al teléfono 229 458 7511 para confirmar su visita. Le daremos respuesta en un plazo máximo de 20 días hábiles y, si su solicitud procede, la haremos efectiva dentro de los 15 días hábiles siguientes. Si no está conforme con nuestra respuesta, puede acudir a la Secretaría Anticorrupción y Buen Gobierno, que es la autoridad en esta materia.</p>
+
+                <h3>6. Cambios a este aviso</h3>
+                <p>Cualquier modificación a este aviso de privacidad será publicada en nuestra página web suministrosramon.com.mx y mediante un anuncio visible en nuestra tienda física, o podrá solicitarse a través de nuestros correos electrónicos de atención.</p>
+
+                <p class="aviso-fecha"><strong>Fecha de última actualización:</strong> 15 de diciembre de 2026.</p>
+
+                <a class="volver" href="index.html">← Volver a la página principal</a>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Botón Flotante de WhatsApp -->
+    <a href="https://wa.me/522294587511?text=Hola,%20me%20interesa%20cotizar%20equipo%20de%20seguridad" class="btn-whatsapp" target="_blank">
+        💬 WhatsApp
+    </a>
+
+    <footer>
+        <p>© 2026 Suministros Ramón - Todos los derechos reservados.</p>
+        <p><a href="aviso-de-privacidad.html" style="color: var(--amarillo-seguridad);">Aviso de Privacidad</a></p>
+    </footer>
+
 </body>
 </html>
